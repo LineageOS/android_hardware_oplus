@@ -6,7 +6,7 @@
         <boolean name="allow_adding_apns_bool" value="true" />
         <boolean name="hide_preferred_network_type_bool" value="false" />
         <boolean name="show_cdma_choices_bool" value="false" />
-        <boolean name="allow_video_call_in_low_battery" value="true" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="true" />
         <boolean name="config_enable_display_14digit_imei" value="false" />
         <boolean name="video_call_use_ext" value="true" />
         <boolean name="use_custom_video_ui" value="false" />
@@ -103,7 +103,7 @@
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
         <boolean name="config_disable_clir_over_ut" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
         <boolean name="support_video_conference_call_bool" value="false" />
         <string-array name="carrier_metered_apn_types_strings" num="3">
@@ -243,6 +243,7 @@
         <boolean name="carrier_wfc_ims_available_bool" value="true" />
         <boolean name="editable_wfc_mode_bool" value="false" />
         <int name="carrier_default_wfc_ims_mode_int" value="2" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="222" mnc="10">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -465,6 +466,10 @@
         <boolean name="editable_wfc_mode_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <int name="carrier_default_wfc_ims_roaming_mode_int" value="1" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="240" mnc="02">
         <boolean name="carrier_wfc_ims_available_bool" value="true" />
@@ -482,6 +487,10 @@
         <boolean name="editable_wfc_mode_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <int name="carrier_default_wfc_ims_roaming_mode_int" value="1" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="242" mnc="05">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -489,6 +498,10 @@
         <boolean name="editable_wfc_mode_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <int name="carrier_default_wfc_ims_roaming_mode_int" value="1" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="242" mnc="12">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -516,9 +529,17 @@
         <boolean name="editable_wfc_mode_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <int name="carrier_default_wfc_ims_roaming_mode_int" value="1" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="246" mnc="01">
         <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="246" mnc="81">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -535,6 +556,10 @@
         <boolean name="editable_wfc_mode_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <int name="carrier_default_wfc_ims_roaming_mode_int" value="1" />
+        <boolean name="rtt_supported_bool" value="true" />
+        <int name="default_rtt_mode_int" value="1" />
+        <boolean name="rtt_upgrade_supported_bool" value="true" />
+        <boolean name="rtt_downgrade_supported_bool" value="true" />
     </carrier_config>
     <carrier_config mcc="250" mnc="02">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -1386,6 +1411,7 @@
         <boolean name="carrier_volte_available_bool" value="true" />
         <boolean name="carrier_vt_available_bool" value="true" />
         <boolean name="carrier_allow_deflect_ims_call_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="440" mnc="51">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -1405,14 +1431,14 @@
     </carrier_config>
     <carrier_config mcc="450" mnc="02">
         <boolean name="carrier_vt_available_bool" value="true" />
-        <boolean name="allow_video_call_in_low_battery" value="false" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="false" />
         <boolean name="config_carrier_cs_retry_available" value="true" />
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
     </carrier_config>
     <carrier_config mcc="450" mnc="03">
         <boolean name="carrier_vt_available_bool" value="true" />
-        <boolean name="allow_video_call_in_low_battery" value="false" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="false" />
         <boolean name="config_carrier_cs_retry_available" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
@@ -1420,7 +1446,7 @@
     </carrier_config>
     <carrier_config mcc="450" mnc="05">
         <boolean name="carrier_vt_available_bool" value="true" />
-        <boolean name="allow_video_call_in_low_battery" value="false" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="false" />
         <boolean name="config_carrier_cs_retry_available" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
@@ -1428,7 +1454,7 @@
     </carrier_config>
     <carrier_config mcc="450" mnc="06">
         <boolean name="carrier_vt_available_bool" value="true" />
-        <boolean name="allow_video_call_in_low_battery" value="false" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="false" />
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
@@ -1436,7 +1462,7 @@
     </carrier_config>
     <carrier_config mcc="450" mnc="08">
         <boolean name="carrier_vt_available_bool" value="true" />
-        <boolean name="allow_video_call_in_low_battery" value="false" />
+        <boolean name="allow_video_call_in_low_battery_bool" value="false" />
         <boolean name="config_carrier_cs_retry_available" value="true" />
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
@@ -1457,6 +1483,7 @@
         <boolean name="carrier_vt_available_bool" value="true" />
         <boolean name="carrier_wfc_ims_available_bool" value="true" />
         <boolean name="check_mobile_data_for_cf" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="454" mnc="12">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -1558,11 +1585,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <string name="carrier_name_string">China Mobile</string>
         <boolean name="support_video_conference_call_bool" value="false" />
@@ -1572,21 +1598,25 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
         <boolean name="always_send_plmn_name_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="460" mnc="01">
         <int name="eutran_rsrp_hysteresis_db_int" value="1" />
@@ -1622,13 +1652,16 @@
         <boolean name="check_mobile_data_for_cf" value="true" />
         <boolean name="disable_supplementary_services_in_airplane_mode_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
@@ -1681,11 +1714,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <string name="carrier_name_string">China Mobile</string>
         <boolean name="support_video_conference_call_bool" value="false" />
@@ -1695,21 +1727,25 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
         <boolean name="always_send_plmn_name_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="460" mnc="03">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -1735,20 +1771,22 @@
             <item value="dun" />
             <item value="supl" />
         </string-array>
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="config_common_callsettings_support_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="support_swap_after_merge_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="support_video_conference_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
@@ -1797,11 +1835,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <string name="carrier_name_string">China Mobile</string>
         <boolean name="support_video_conference_call_bool" value="false" />
@@ -1811,20 +1848,24 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="460" mnc="05">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -1837,15 +1878,14 @@
         </map>
         <boolean name="ignore_data_enabled_changed_for_video_calls" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="support_swap_after_merge_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
         <boolean name="disable_filter_out_conference_host" value="true" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="support_video_conference_call_bool" value="false" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
         <boolean name="editable_wfc_mode_bool" value="false" />
@@ -1886,13 +1926,13 @@
         <boolean name="check_mobile_data_for_cf" value="true" />
         <boolean name="disable_supplementary_services_in_airplane_mode_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
@@ -1945,11 +1985,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <boolean name="support_video_conference_call_bool" value="false" />
         <boolean name="allow_add_call_during_video_call" value="true" />
@@ -1958,21 +1997,25 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
         <boolean name="always_send_plmn_name_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="460" mnc="08">
         <boolean name="use_only_rsrp_for_lte_signal_bar_bool" value="true" />
@@ -2018,11 +2061,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <boolean name="support_video_conference_call_bool" value="false" />
         <boolean name="allow_add_call_during_video_call" value="true" />
@@ -2031,17 +2073,20 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
@@ -2076,13 +2121,16 @@
         <boolean name="check_mobile_data_for_cf" value="true" />
         <boolean name="disable_supplementary_services_in_airplane_mode_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
@@ -2123,20 +2171,22 @@
             <item value="dun" />
             <item value="supl" />
         </string-array>
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="config_common_callsettings_support_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="support_swap_after_merge_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="support_video_conference_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
@@ -2166,16 +2216,15 @@
         </map>
         <boolean name="ignore_data_enabled_changed_for_video_calls" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="allow_add_call_during_video_call" value="false" />
         <boolean name="allow_hold_video_call_bool" value="false" />
         <boolean name="config_common_callsettings_support_bool" value="true" />
         <boolean name="vilte_data_is_metered_bool" value="false" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_disable_clir_over_ut" value="true" />
         <boolean name="call_barring_visibility_bool" value="false" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="support_video_conference_call_bool" value="false" />
         <int name="carrier_default_wfc_ims_mode_int" value="1" />
@@ -2231,11 +2280,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <string name="carrier_name_string">China Mobile</string>
         <boolean name="support_video_conference_call_bool" value="false" />
@@ -2245,21 +2293,25 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <string-array name="carrier_support_video_service_numbers" num="2">
             <item value="\ 0532100860086" />
             <item value="0201008616" />
         </string-array>
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="carrier_data_channel_supported_bool" value="true" />
         <boolean name="carrier_video_online_service_supported_bool" value="true" />
-        <boolean name="carrier_visualized_voice_supported_bool" value="true" />
+        <boolean name="supports_unidirectional_video_service_bool" value="true" />
         <boolean name="carrier_glasses_free_3D_video_supported_bool" value="true" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
         <boolean name="always_send_plmn_name_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="460" mnc="15">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -2299,11 +2351,10 @@
         <boolean name="add_participant_only_in_conference" value="true" />
         <boolean name="config_enable_cfu_time" value="true" />
         <boolean name="support_cancel_modify_call" value="true" />
-        <boolean name="config_enable_video_crbt" value="true" />
+        <boolean name="supports_video_back_tone_bool" value="true" />
         <boolean name="config_hide_vt_callforward_option" value="true" />
         <boolean name="disable_filter_out_conference_host" value="true" />
         <boolean name="identify_high_definition_calls_in_call_log_bool" value="true" />
-        <boolean name="ignore_reset_ut_capability_bool" value="true" />
         <boolean name="carrier_parse_number_on_forward_call_bool" value="true" />
         <string name="carrier_name_string">China Broadcasting</string>
         <boolean name="support_video_conference_call_bool" value="false" />
@@ -2313,12 +2364,16 @@
         <boolean name="support_adhoc_conference_calls_bool" value="true" />
         <boolean name="support_add_conference_participants_bool" value="true" />
         <boolean name="carrier_allow_transfer_ims_call_bool" value="false" />
-        <boolean name="carrier_video_crs_supported_bool" value="true" />
+        <boolean name="supports_customized_ringing_signal_bool" value="true" />
         <boolean name="carrier_support_send_media_configs_to_radio_layer_bool" value="true" />
+        <int-array name="carrier_nr_availabilities_int_array" num="1">
+            <item value="1" />
+        </int-array>
         <boolean name="allow_hold_call_during_emergency_bool" value="false" />
         <boolean name="vonr_enabled_bool" value="true" />
         <boolean name="vonr_setting_visibility_bool" value="false" />
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="310" mnc="00">
         <boolean name="rtt_auto_upgrade_bool" value="true" />
@@ -2502,6 +2557,7 @@
         <boolean name="carrier_allow_turnoff_ims_bool" value="false" />
         <boolean name="require_apn_filtering_with_radio_capability_bool" value="true" />
         <boolean name="editable_enhanced_4g_lte_bool" value="false" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="310" mnc="560">
         <boolean name="carrier_volte_available_bool" value="true" />
@@ -2565,6 +2621,7 @@
         <boolean name="carrier_b2c_enriched_calling_supported_bool" value="true" />
         <int name="default_rtt_mode_int" value="1" />
         <boolean name="ignore_rtt_mode_setting_bool" value="true" />
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
     <carrier_config mcc="310" mnc="160">
         <boolean name="carrier_vt_available_bool" value="true" />
@@ -2867,6 +2924,18 @@
     <carrier_config mcc="302" mnc="610">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
         <int name="ims_conference_size_limit_int" value="5" />
+        <int-array name="disable_change_status_to_retry_sms_rp_error_cause_int_array" num="10">
+            <item value="1" />
+            <item value="10" />
+            <item value="21" />
+            <item value="28" />
+            <item value="29" />
+            <item value="30" />
+            <item value="42" />
+            <item value="69" />
+            <item value="96" />
+            <item value="111" />
+        </int-array>
     </carrier_config>
     <carrier_config mcc="302" mnc="370">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
@@ -2875,6 +2944,18 @@
     <carrier_config mcc="302" mnc="690">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
         <int name="ims_conference_size_limit_int" value="5" />
+        <int-array name="disable_change_status_to_retry_sms_rp_error_cause_int_array" num="10">
+            <item value="1" />
+            <item value="10" />
+            <item value="21" />
+            <item value="28" />
+            <item value="29" />
+            <item value="30" />
+            <item value="42" />
+            <item value="69" />
+            <item value="96" />
+            <item value="111" />
+        </int-array>
     </carrier_config>
     <carrier_config mcc="302" mnc="880">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
@@ -2883,10 +2964,34 @@
     <carrier_config mcc="302" mnc="630">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
         <int name="ims_conference_size_limit_int" value="5" />
+        <int-array name="disable_change_status_to_retry_sms_rp_error_cause_int_array" num="10">
+            <item value="1" />
+            <item value="10" />
+            <item value="21" />
+            <item value="28" />
+            <item value="29" />
+            <item value="30" />
+            <item value="42" />
+            <item value="69" />
+            <item value="96" />
+            <item value="111" />
+        </int-array>
     </carrier_config>
     <carrier_config mcc="302" mnc="640">
         <boolean name="is_ims_conference_size_enforced_bool" value="true" />
         <int name="ims_conference_size_limit_int" value="5" />
+        <int-array name="disable_change_status_to_retry_sms_rp_error_cause_int_array" num="10">
+            <item value="1" />
+            <item value="10" />
+            <item value="21" />
+            <item value="28" />
+            <item value="29" />
+            <item value="30" />
+            <item value="42" />
+            <item value="69" />
+            <item value="96" />
+            <item value="111" />
+        </int-array>
     </carrier_config>
     <carrier_config mcc="308" mnc="01">
         <boolean name="hide_enhanced_4g_lte_bool" value="true" />
@@ -2950,6 +3055,21 @@
         <boolean name="carrier_wfc_supports_wifi_only_bool" value="true" />
         <boolean name="carrier_wfc_supports_ims_preferred_bool" value="true" />
     </carrier_config>
+    <carrier_config mcc="525" mnc="10">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="editable_enhanced_4g_lte_bool" value="true" />
+        <boolean name="enhanced_4g_lte_on_by_default_bool" value="true" />
+        <boolean name="carrier_vt_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="true" />
+        <boolean name="carrier_default_wfc_ims_enabled_bool" value="true" />
+        <boolean name="editable_wfc_mode_bool" value="false" />
+        <int name="carrier_default_wfc_ims_mode_int" value="10" />
+        <boolean name="carrier_default_wfc_ims_roaming_enabled_bool" value="true" />
+        <boolean name="editable_wfc_roaming_mode_bool" value="false" />
+        <int name="carrier_default_wfc_ims_roaming_mode_int" value="10" />
+        <boolean name="carrier_wfc_supports_wifi_only_bool" value="false" />
+        <boolean name="carrier_wfc_supports_ims_preferred_bool" value="true" />
+    </carrier_config>
     <carrier_config>
         <string-array name="ratchet_rat_families" num="3">
             <item value="1,2" />
@@ -2959,5 +3079,14 @@
     </carrier_config>
     <carrier_config mcc="999">
         <boolean name="is_private_network" value="true" />
+    </carrier_config>
+    <carrier_config mcc="505" mnc="02">
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
+    </carrier_config>
+    <carrier_config mcc="420" mnc="01">
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
+    </carrier_config>
+    <carrier_config mcc="420" mnc="04">
+        <boolean name="config_support_set_all_call_barring_over_ims" value="false" />
     </carrier_config>
 </carrier_config_list>
