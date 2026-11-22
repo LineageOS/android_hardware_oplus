@@ -227,6 +227,9 @@ ndk::ScopedAStatus RichtapVibrator::performHeParam(
 ndk::ScopedAStatus RichtapVibrator::setHapticParam(
         const std::vector<int32_t>& data, const int32_t length,
         const std::shared_ptr<IRichtapCallback>& callback) {
+#ifdef RICHTAP_LEGACY
+        ALOGD("setHapticParam: ignored request, no support");
+#else
     if (length == 2 && data[0] == HAPTIC_PARAM_DRC_MARK) {
         if (data[1] >= 0 && data[1] <= HAPTIC_PARAM_MAX_DRC) {
             aac_vibra_set_drc_mode(data[1]);
@@ -236,6 +239,7 @@ ndk::ScopedAStatus RichtapVibrator::setHapticParam(
         ALOGD("setHapticParam: %zu parameters", data.size());
         aac_vibra_update_parameter(data.data(), length);
     }
+#endif
     send_handle_result(callback, DEFAULT_RETURN_TIME_OUT, RICHTAP_HANDLE_SUCCESS);
     return ndk::ScopedAStatus::ok();
 }
