@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1715cc17_08d8651e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-11-30T22:06:00Z",
+      "side": 1,
+      "message": "Do we want fwk to send `setEnabled` as soon as we boot? So that HALs don\u0027t have to remember anything",
+      "revId": "f01efbcc7855fe35e2451c78dd75aa21e3fb20c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
