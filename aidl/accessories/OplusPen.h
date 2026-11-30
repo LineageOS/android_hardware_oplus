@@ -26,6 +26,7 @@ class OplusPen : public Accessory {
 
   private:
     void onUevent(const UeventListener::Environment& environment);
+    bool setEnabledLocked(bool enabled);
     void updateLocked(bool isAttached, const std::optional<std::string>& address);
 
     std::mutex mMutex;
