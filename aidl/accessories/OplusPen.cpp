@@ -21,6 +21,7 @@ using ::android::base::ReadFileToString;
 using ::android::base::StartsWith;
 using ::android::base::StringPrintf;
 using ::android::base::Trim;
+using ::android::base::WriteStringToFile;
 
 namespace aidl {
 namespace vendor {
@@ -33,6 +34,9 @@ const std::string kPencilDevPath = "/devices/virtual/oplus_wireless/pencil";
 const std::string kPencilPresentPath = "/sys" + kPencilDevPath + "/present";
 const std::string kPencilAddressPath = "/sys" + kPencilDevPath + "/ble_mac_addr";
 const std::string kPencilUeventMatch = "DEVPATH=" + kPencilDevPath;
+
+// Enables the pen scan of the touch panel
+constexpr const char* kPenEnabledPath = "/proc/touchpanel/pencil_connected";
 
 constexpr const char* kPencilStatusKey = "pencil_status";
 constexpr const char* kPencilAddressKey = "pencil_addr";
@@ -74,7 +78,7 @@ OplusPen::OplusPen()
             .type = AccessoryType::ACTIVE_PEN,
             .isPersistent = true,
             .displayName = "Pen",
-            .supportsToggling = false,
+            .supportsToggling = true,
             .supportsBatteryQuerying = false,
             .isCharging = false,
             .dataLink = std::nullopt,
@@ -95,8 +99,22 @@ OplusPen::OplusPen()
     updateLocked(Trim(present) == kPencilAttached, parseAddress(address));
 }
 
-::ndk::ScopedAStatus OplusPen::setEnabled(bool /*enabled*/) {
-    return ::ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+::ndk::ScopedAStatus OplusPen::setEnabled(bool enabled) {
+    std::lock_guard lock(mMutex);
+
+    if (!WriteStringToFile(enabled ? "1" : "0", kPenEnabledPath)) {
+        PLOG(ERROR) << "Failed to write " << kPenEnabledPath;
+        return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+
+    AccessoryStatus status = enabled ? AccessoryStatus::ENABLED : AccessoryStatus::DISABLED;
+    if (status != mAccessoryStatus) {
+        mAccessoryStatus = status;
+        LOG(INFO) << "Pen " << (enabled ? "enabled" : "disabled");
+        onAccessoryStatusUpdated();
+    }
+
+    return ::ndk::ScopedAStatus::ok();
 }
 
 void OplusPen::onUevent(const UeventListener::Environment& environment) {
