@@ -10,17 +10,21 @@
 #include <android-base/file.h>
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
+#include <android-base/properties.h>
 #include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 
 #include <vector>
 
+using ::android::base::GetBoolProperty;
 using ::android::base::Join;
 using ::android::base::ParseUint;
 using ::android::base::ReadFileToString;
+using ::android::base::SetProperty;
 using ::android::base::StartsWith;
 using ::android::base::StringPrintf;
 using ::android::base::Trim;
+using ::android::base::WriteStringToFile;
 
 namespace aidl {
 namespace vendor {
@@ -33,6 +37,10 @@ const std::string kPencilDevPath = "/devices/virtual/oplus_wireless/pencil";
 const std::string kPencilPresentPath = "/sys" + kPencilDevPath + "/present";
 const std::string kPencilAddressPath = "/sys" + kPencilDevPath + "/ble_mac_addr";
 const std::string kPencilUeventMatch = "DEVPATH=" + kPencilDevPath;
+
+// Enables the pen scan of the touch panel
+constexpr const char* kPenEnabledPath = "/proc/touchpanel/pencil_connected";
+constexpr const char* kPenEnabledProp = "persist.vendor.pen.enabled";
 
 constexpr const char* kPencilStatusKey = "pencil_status";
 constexpr const char* kPencilAddressKey = "pencil_addr";
@@ -74,7 +82,7 @@ OplusPen::OplusPen()
             .type = AccessoryType::ACTIVE_PEN,
             .isPersistent = true,
             .displayName = "Pen",
-            .supportsToggling = false,
+            .supportsToggling = true,
             .supportsBatteryQuerying = false,
             .isCharging = false,
             .dataLink = std::nullopt,
@@ -82,6 +90,11 @@ OplusPen::OplusPen()
     mAccessoryStatus = AccessoryStatus::ENABLED;
 
     std::lock_guard lock(mMutex);
+
+    // The kernel boots with the pen enabled
+    if (!GetBoolProperty(kPenEnabledProp, true)) {
+        setEnabledLocked(false);
+    }
 
     // Uevents received while reading the initial state are applied after it
     mListener.start();
@@ -95,8 +108,34 @@ OplusPen::OplusPen()
     updateLocked(Trim(present) == kPencilAttached, parseAddress(address));
 }
 
-::ndk::ScopedAStatus OplusPen::setEnabled(bool /*enabled*/) {
-    return ::ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+::ndk::ScopedAStatus OplusPen::setEnabled(bool enabled) {
+    std::lock_guard lock(mMutex);
+
+    if (!setEnabledLocked(enabled)) {
+        return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+
+    if (!SetProperty(kPenEnabledProp, enabled ? "true" : "false")) {
+        LOG(ERROR) << "Failed to set " << kPenEnabledProp;
+    }
+
+    return ::ndk::ScopedAStatus::ok();
+}
+
+bool OplusPen::setEnabledLocked(bool enabled) {
+    if (!WriteStringToFile(enabled ? "1" : "0", kPenEnabledPath)) {
+        PLOG(ERROR) << "Failed to write " << kPenEnabledPath;
+        return false;
+    }
+
+    AccessoryStatus status = enabled ? AccessoryStatus::ENABLED : AccessoryStatus::DISABLED;
+    if (status != mAccessoryStatus) {
+        mAccessoryStatus = status;
+        LOG(INFO) << "Pen " << (enabled ? "enabled" : "disabled");
+        onAccessoryStatusUpdated();
+    }
+
+    return true;
 }
 
 void OplusPen::onUevent(const UeventListener::Environment& environment) {
