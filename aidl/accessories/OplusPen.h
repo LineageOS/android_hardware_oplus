@@ -35,6 +35,7 @@ class OplusPen : public Accessory {
     std::mutex mMutex;
     bool mIsAttached = false;
     std::optional<std::string> mAddress;
+    bool mEnabled = true;
 
     // Declared last, so its thread is stopped before the state it updates is destroyed
     UeventListener mListener;

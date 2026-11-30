@@ -21,6 +21,7 @@ using ::android::base::ReadFileToString;
 using ::android::base::StartsWith;
 using ::android::base::StringPrintf;
 using ::android::base::Trim;
+using ::android::base::WriteStringToFile;
 
 namespace aidl {
 namespace vendor {
@@ -33,6 +34,9 @@ const std::string kPencilDevPath = "/devices/virtual/oplus_wireless/pencil";
 const std::string kPencilPresentPath = "/sys" + kPencilDevPath + "/present";
 const std::string kPencilAddressPath = "/sys" + kPencilDevPath + "/ble_mac_addr";
 const std::string kPencilUeventMatch = "DEVPATH=" + kPencilDevPath;
+
+// Enables the pen scan of the touch panel
+constexpr const char* kPenEnabledPath = "/proc/touchpanel/pencil_connected";
 
 constexpr const char* kPencilStatusKey = "pencil_status";
 constexpr const char* kPencilAddressKey = "pencil_addr";
@@ -75,7 +79,7 @@ OplusPen::OplusPen()
         info = {
                 .id = "active_pen:internal:1",
                 .type = AccessoryType::ACTIVE_PEN,
-                .supportsToggling = false,
+                .supportsToggling = true,
                 .status = AccessoryStatus::DISCONNECTED,
                 .dataLinkInfo = std::nullopt,
                 .displayName = kDefaultDisplayName,
@@ -98,8 +102,21 @@ OplusPen::OplusPen()
     updateLocked(Trim(present) == kPencilAttached, parseAddress(address));
 }
 
-::ndk::ScopedAStatus OplusPen::setEnabled(bool /*enabled*/) {
-    return ::ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+::ndk::ScopedAStatus OplusPen::setEnabled(bool enabled) {
+    std::lock_guard lock(mMutex);
+
+    if (!WriteStringToFile(enabled ? "1" : "0", kPenEnabledPath)) {
+        PLOG(ERROR) << "Failed to write " << kPenEnabledPath;
+        return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+
+    if (enabled != mEnabled) {
+        mEnabled = enabled;
+        LOG(INFO) << "Pen " << (enabled ? "enabled" : "disabled");
+    }
+    updateAccessoryInfoLocked(getDataLinkStatus());
+
+    return ::ndk::ScopedAStatus::ok();
 }
 
 void OplusPen::onDataLinkStatusUpdated(const std::optional<DataLinkStatus>& dataLinkStatus) {
@@ -154,7 +171,9 @@ void OplusPen::updateAccessoryInfoLocked(const std::optional<DataLinkStatus>& da
     AccessoryInfo info = current;
 
     // The pen is only reported as connected once its Bluetooth LE link is up
-    info.status = dataLinkStatus ? AccessoryStatus::ENABLED : AccessoryStatus::DISCONNECTED;
+    info.status = !dataLinkStatus ? AccessoryStatus::DISCONNECTED
+                  : mEnabled      ? AccessoryStatus::ENABLED
+                                  : AccessoryStatus::DISABLED;
 
     int32_t level = dataLinkStatus && dataLinkStatus->batteryInfo
                             ? dataLinkStatus->batteryInfo->levelPercentage
