@@ -16,6 +16,24 @@
       "message": "Can this be added to `vendor.lineage.accessories-support-ndk-defaults`?",
       "revId": "d54d3de94fd8c33f2ff1c1e7d9413452b28d784b",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "033cf1f6_d6f5ab07",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34519
+      },
+      "writtenOn": "2026-11-30T03:00:01Z",
+      "side": 1,
+      "message": "I will have to check that and see",
+      "parentUuid": "f45499d8_f06b5a75",
+      "revId": "d54d3de94fd8c33f2ff1c1e7d9413452b28d784b",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
