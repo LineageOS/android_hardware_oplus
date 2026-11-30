@@ -1,3 +1,4 @@
 allow hal_lineage_accessories_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
 
 r_dir_file(hal_lineage_accessories_default, vendor_sysfs_usb_supply)
+rw_dir_file(hal_lineage_accessories_default, vendor_proc_display)
