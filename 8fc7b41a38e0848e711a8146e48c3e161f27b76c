@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "aaad68b3_145cdadc",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-30T18:14:57Z",
+      "side": 1,
+      "message": "To merge afterwards: https://review.lineageos.org/c/LineageOS/cm_crowdin/+/515956",
+      "revId": "8fc7b41a38e0848e711a8146e48c3e161f27b76c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
