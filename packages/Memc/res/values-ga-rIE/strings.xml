@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Feabhsú gluaiseachta físe</string>
+    <string name="memc_summary">Déanann an teicneolaíocht idirshuímh frámaí físe, atá bunaithe ar MEMC, beochan níos sreabhúla.</string>
+    <string name="memc_supported_apps">Aipeanna tacaithe</string>
+    <string name="memc_effect">Éifeacht optamaithe</string>
+    <string name="memc_effect_60">Borradh go 60 fps</string>
+    <string name="memc_effect_120">Borradh go 120 fps</string>
+    <string name="memc_effect_120_summary">Taispeáint níos rianúla ach tomhaltas cumhachta níos airde</string>
+    <string name="memc_apps_empty">Tagann aipeanna i láthair anseo tar éis do fheabhsú gluaiseachta físe a bheith curtha ar siúl agus físeán á sheinm iontu.</string>
+    <string name="memc_starting">Réidhniú grafaicí gluaiseachta a chur ar siúl</string>
+    <string name="memc_starting_120">Ag casadh ar smúdáil ghluaisne hipear</string>
+    <string name="memc_footer">Oibríonn sé agus físeáin á n-imirt i mód tírdhreacha lánscáileáin. Méadófar an tomhaltas ceallraí.</string>
+</resources>

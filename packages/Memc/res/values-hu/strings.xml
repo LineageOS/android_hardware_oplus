@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Videómozgás-javítás</string>
+    <string name="memc_summary">Az MEMC-alapú videoképkocka-interpolációs technológia gördülékenyebbé teszi az animációt.</string>
+    <string name="memc_supported_apps">Támogatott alkalmazások</string>
+    <string name="memc_effect">Optimalizáló hatás</string>
+    <string name="memc_effect_60">Növelés 60 fps-re</string>
+    <string name="memc_effect_120">Növelés 120 fps-re</string>
+    <string name="memc_effect_120_summary">Szebb kép, de magasabb akkufogyasztás</string>
+    <string name="memc_apps_empty">Az alkalmazások akkor jelennek meg itt, ha a videó mozgásjavítása bekapcsol, miközben videót játszik le bennük.</string>
+    <string name="memc_starting">Mozgógrafika-javítás bekapcsolása</string>
+    <string name="memc_starting_120">Erős mozgógrafika-javítás bekapcsolása</string>
+    <string name="memc_footer">Működik videók teljes képernyős, fekvő tájolású lejátszása közben is. Az akkufogyasztás megnő.</string>
+</resources>

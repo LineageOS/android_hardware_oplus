@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">视频动态增强</string>
+    <string name="memc_summary">基于 MEMC 的视频插帧技术可使画面过渡更流畅。</string>
+    <string name="memc_supported_apps">支持的应用</string>
+    <string name="memc_effect">优化效果</string>
+    <string name="memc_effect_60">提升至 60 fps</string>
+    <string name="memc_effect_120">提升至 120 fps</string>
+    <string name="memc_effect_120_summary">显示更流畅，但功耗更高</string>
+    <string name="memc_apps_empty">在应用内播放视频并启用视频动态增强后，应用将显示在此处。</string>
+    <string name="memc_starting">正在开启动态图形平滑</string>
+    <string name="memc_starting_120">正在开启超流畅动态平滑</string>
+    <string name="memc_footer">在全屏横屏播放视频时生效，电池消耗将会增加。</string>
+</resources>

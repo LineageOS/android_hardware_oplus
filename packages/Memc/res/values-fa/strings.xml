@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">بهبود حرکت در ویدیو</string>
+    <string name="memc_summary">فناوری درون‌یابی فریم‌های ویدیویی مبتنی بر MEMC، انیمیشن را روان‌تر می‌سازد.</string>
+    <string name="memc_supported_apps">برنامه‌های مورد پشتیبانی</string>
+    <string name="memc_effect">اثر بهینه‌سازی</string>
+    <string name="memc_effect_60">افزایش به ۶۰ فریم بر ثانیه</string>
+    <string name="memc_effect_120">افزایش به ۱۲۰ فریم بر ثانیه</string>
+    <string name="memc_effect_120_summary">نمایش روان‌تر اما مصرف انرژی بیشتر</string>
+    <string name="memc_apps_empty">برنامه‌ها پس از فعال‌سازی قابلیت بهبود حرکت ویدیو که هنگام پخش ویدیو در آن‌ها رخ می‌دهد در اینجا ظاهر می‌شوند.</string>
+    <string name="memc_starting">فعال‌سازی روان‌سازی موشن‌گرافیک</string>
+    <string name="memc_starting_120">فعال‌سازی قابلیت روان‌‌سازی فوق‌العاده حرکت</string>
+    <string name="memc_footer">هنگام پخش ویدیوها در حالت تمام‌صفحه افقی کار می‌کند. مصرف باتری افزایش خواهد یافت.</string>
+</resources>

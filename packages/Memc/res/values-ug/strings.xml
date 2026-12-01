@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">سىن ھەرىكىتىنى كۈچەيتىش</string>
+    <string name="memc_summary">MEMC ئاساسىدىكى سىن كاندۇك قىستۇرۇش تېخنىكىسى كۆرۈنۈش ئۆتۈشۈشنى تېخىمۇ راۋان قىلىدۇ.</string>
+    <string name="memc_supported_apps">قوللايدىغان ئەپ</string>
+    <string name="memc_effect">ئەلالاشتۇرۇش ئۈنۈمى</string>
+    <string name="memc_effect_60">60fps كە ئۆرلەت</string>
+    <string name="memc_effect_120">120fps كە ئۆرلەت</string>
+    <string name="memc_effect_120_summary">كۆرسىتىش تېخىمۇ سىلىق ئەمما توك سەرپىياتى تېخىمۇ يۇقىرى</string>
+    <string name="memc_apps_empty">ئەپتە سىن ياڭراتقاندا ۋە سىن ھەرىكىتىنى كۈچەيتىش قوزغىتىلغاندىن كېيىن، ئەپ بۇ جايدا كۆرۈنىدۇ.</string>
+    <string name="memc_starting">ھەرىكەتچان گىرافىكىلىق سىلىقلاشنى ئېچىۋاتىدۇ</string>
+    <string name="memc_starting_120">دەرىجىدىن تاشقىرى ھەرىكەتچان سىلىقلاشنى ئېچىۋاتىدۇ</string>
+    <string name="memc_footer">تولۇق ئېكراندا توغرىسىغا ھالەتتە سىن ياڭراتقاندا ئىشلەيدۇ. توك سەرپىياتىنى ئاشۇرىدۇ.</string>
+</resources>

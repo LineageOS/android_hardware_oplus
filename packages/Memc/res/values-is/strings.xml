@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Endurbætur á myndhreyfingu</string>
+    <string name="memc_summary">Brúun myndramma byggð á MEMC gerir myndhreyfingar meira fljótandi.</string>
+    <string name="memc_supported_apps">Studd forrit</string>
+    <string name="memc_effect">Bestunaráhrif</string>
+    <string name="memc_effect_60">Pumpa upp í 60 r/sek</string>
+    <string name="memc_effect_120">Pumpa upp í 120 r/sek</string>
+    <string name="memc_effect_120_summary">Mýkri birting en meiri orkunotkun</string>
+    <string name="memc_apps_empty">Forrit birtast hér eftir að endurbætur á myndhreyfingu eru virkjaðar við að spila myndskeið í þeim.</string>
+    <string name="memc_starting">Kveikja á mýkingu myndhreyfinga</string>
+    <string name="memc_starting_120">Kveikja á ofurmýkingu myndhreyfinga</string>
+    <string name="memc_footer">Virkar á meðan myndskeið eru spiluð á fullum skjá í láréttri stöðu. Rafhlöðunotkun mun  aukast.</string>
+</resources>

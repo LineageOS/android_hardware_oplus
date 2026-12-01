@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Izboljšava gibanja videa</string>
+    <string name="memc_summary">Interpolacija slike videa osnovana na MEMC naredi animacijo gladkejšo.</string>
+    <string name="memc_supported_apps">Podprte aplikacije</string>
+    <string name="memc_effect">Učinek optimizacije</string>
+    <string name="memc_effect_60">Pospeši na 60 sl./s</string>
+    <string name="memc_effect_120">Pospeši na 120 sl./s</string>
+    <string name="memc_effect_120_summary">Gladkejši prikaz, vendar višja poraba energije</string>
+    <string name="memc_apps_empty">Aplikacije se pojavijo tukaj po tem, ko se izboljšava gibanja vklopi med predvajanjem v njih.</string>
+    <string name="memc_starting">Vklapljanje Motion grafičnega glajenja</string>
+    <string name="memc_starting_120">Vklapljanje Hyper glajenja gibanja</string>
+    <string name="memc_footer">Deluje med prevajanje videa v celozaslonskem ležečem načinu. Poraba baterije bo povečana.</string>
+</resources>

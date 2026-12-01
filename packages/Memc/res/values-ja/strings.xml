@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">動画のモーション強化</string>
+    <string name="memc_summary">MEMC ベースの動画フレーム補間技術で、アニメーションをより滑らかにします。</string>
+    <string name="memc_supported_apps">対応アプリ</string>
+    <string name="memc_effect">エフェクト最適化</string>
+    <string name="memc_effect_60">60 fps までブースト</string>
+    <string name="memc_effect_120">120 fps までブースト</string>
+    <string name="memc_effect_120_summary">スムーズに表示できますが、消費電力は増えます</string>
+    <string name="memc_apps_empty">アプリ内で動画を再生中に「動画のモーション強化」を有効にすると、そのアプリがここに表示されます。</string>
+    <string name="memc_starting">モーショングラフィックススムージングを有効化中</string>
+    <string name="memc_starting_120">ハイパーモーションスムージングを有効化中</string>
+    <string name="memc_footer">動画を横向きの全画面で再生している際に機能します。消費電力が増えます。</string>
+</resources>

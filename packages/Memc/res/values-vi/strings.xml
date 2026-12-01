@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Tăng cường chuyển động video</string>
+    <string name="memc_summary">Công nghệ nội suy khung hình video dựa trên MEMC giúp hoạt ảnh trở nên mượt mà hơn.</string>
+    <string name="memc_supported_apps">Ứng dụng được hỗ trợ</string>
+    <string name="memc_effect">Tối ưu hóa hiệu ứng</string>
+    <string name="memc_effect_60">Tăng lên 60 fps</string>
+    <string name="memc_effect_120">Tăng lên 120 fps</string>
+    <string name="memc_effect_120_summary">Màn hình hiển thị mượt mà hơn nhưng tiêu thụ điện năng cao hơn</string>
+    <string name="memc_apps_empty">Các ứng dụng sẽ xuất hiện ở đây sau khi tính năng tăng cường chuyển động video được bật khi phát video trong các ứng dụng đó.</string>
+    <string name="memc_starting">Bật làm mượt đồ họa chuyển động</string>
+    <string name="memc_starting_120">Bật làm mượt chuyển động Hyper</string>
+    <string name="memc_footer">Hoạt động khi phát video ở chế độ toàn màn hình ngang. Sẽ làm tăng mức sử dụng pin.</string>
+</resources>

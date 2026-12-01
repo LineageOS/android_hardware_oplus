@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Miglioramento della fluidità dei video</string>
+    <string name="memc_summary">La tecnologia di interpolazione dei fotogrammi video basata su MEMC rende l\'animazione più fluida.</string>
+    <string name="memc_supported_apps">App supportate</string>
+    <string name="memc_effect">Effetto ottimizzazione</string>
+    <string name="memc_effect_60">Aumento a 60 fps</string>
+    <string name="memc_effect_120">Aumento a 120 fps</string>
+    <string name="memc_effect_120_summary">Visualizzazione più fluida ma consumo energetico più elevato</string>
+    <string name="memc_apps_empty">Le applicazioni appaiono qui dopo che il miglioramento del movimento video si attiva durante la riproduzione di un video in esse.</string>
+    <string name="memc_starting">Attivazione del miglioramento della fluidità</string>
+    <string name="memc_starting_120">Attivazione del miglioramento della fluidità potenziato</string>
+    <string name="memc_footer">Funziona durante la riproduzione di video a schermo intero in orizzontale. Il consumo energetico aumenterà.</string>
+</resources>

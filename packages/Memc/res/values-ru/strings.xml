@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_summary">Технология интерполяции видеокадров на основе MEMC делает анимацию более плавной.</string>
+    <string name="memc_supported_apps">Поддерживаемые приложения</string>
+    <string name="memc_effect">Эффект оптимизации</string>
+    <string name="memc_effect_60">Ускорение до 60 кадров/с</string>
+    <string name="memc_effect_120">Ускорение до 120 кадров/с</string>
+    <string name="memc_effect_120_summary">Более плавное отображение, но более высокое энергопотребление</string>
+    <string name="memc_apps_empty">Здесь отображаются приложения, в которых, при воспроизведении видео, активирована функция улучшения движения.</string>
+    <string name="memc_footer">Работает при воспроизведении видео в полноэкранном режиме в альбомной ориентации. Это приведет к увеличению расхода заряда аккумулятора.</string>
+</resources>

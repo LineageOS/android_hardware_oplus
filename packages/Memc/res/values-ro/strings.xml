@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Îmbunătățire mișcare video</string>
+    <string name="memc_summary">Tehnologia interpolării de cadre video bazată pe MEMC face animația mai fluidă.</string>
+    <string name="memc_supported_apps">Aplicații acceptate</string>
+    <string name="memc_effect">Efect de optimizare</string>
+    <string name="memc_effect_60">Boost la 60 fps</string>
+    <string name="memc_effect_120">Boost la 120 fps</string>
+    <string name="memc_effect_120_summary">Afișare mai fină, dar consum crescut de energie</string>
+    <string name="memc_apps_empty">Aplicațiile apar aici după ce se activează îmbunătățirea mișcării video în timp ce se redă un videoclip în ele.</string>
+    <string name="memc_starting">Activare Mișcare grafică fină</string>
+    <string name="memc_starting_120">Activare Mișcare grafică hyper</string>
+    <string name="memc_footer">Funcționează în timp ce redați videoclipuri în ecranul complet. Utilizarea bateriei va crește.</string>
+</resources>

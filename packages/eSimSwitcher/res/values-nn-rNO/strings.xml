@@ -7,5 +7,12 @@
     <string name="esim_settings_title">eSIM-innstillingar</string>
     <string name="esim_toggle_title">eSIM</string>
     <string name="esim_toggle_summary">Last ned og slå på ein operatørprofil for å bruka eit virtuelt SIM-kort</string>
+    <string name="esim_toggle_enabling">Slår på eSIM …</string>
+    <string name="esim_toggle_disabling">Slår av eSIM …</string>
+    <string name="esim_enable_warning_single">Slår du på eSIM, vert SIM %1$d slått av. Vil du halda fram?</string>
+    <string name="esim_enable_warning_multiple">Slår du på desse eSIM-korta, vert alle fysiske SIM-kort slått av. Vil du halda fram?</string>
+    <string name="esim_enable_warning_unknown">Slår du på eSIM, kan fysiske SIM-kort verta slått av. Vil du halda fram?</string>
+    <string name="esim_switch_failed">Klarte ikkje bytta SIM-kort. Prøv på nytt.</string>
     <string name="esim_toggle_dialog_cancel">Avbryt</string>
+    <string name="esim_toggle_dialog_continue">OK</string>
 </resources>

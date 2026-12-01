@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">影片動態增強</string>
+    <string name="memc_summary">採用 MEMC 影片補幀技術，令動態畫面更流暢。</string>
+    <string name="memc_supported_apps">支援的應用程式</string>
+    <string name="memc_effect">最佳化效果</string>
+    <string name="memc_effect_60">提升至 60 fps</string>
+    <string name="memc_effect_120">提升至 120 fps</string>
+    <string name="memc_effect_120_summary">畫面更流暢，但耗電量較高</string>
+    <string name="memc_apps_empty">在應用程式播放影片時啟用影片動態增強後，相關應用程式會顯示於此。</string>
+    <string name="memc_starting">正在開啟動態畫面流暢模式</string>
+    <string name="memc_starting_120">正在開啟極致流暢模式</string>
+    <string name="memc_footer">在橫向全螢幕播放影片時生效，並會增加耗電量。</string>
+</resources>

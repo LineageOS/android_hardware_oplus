@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Millora del moviment en vídeo</string>
+    <string name="memc_summary">La tecnologia d\'interpolació de fotogrames de vídeo basada en MEMC fa que l\'animació sigui més fluida.</string>
+    <string name="memc_supported_apps">Aplicacions compatibles</string>
+    <string name="memc_effect">Efecte d\'optimització</string>
+    <string name="memc_effect_60">Augmenta a 60 FPS</string>
+    <string name="memc_effect_120">Augmenta a 120 FPS</string>
+    <string name="memc_effect_120_summary">Pantalla més fluida, però major consum d\'energia</string>
+    <string name="memc_apps_empty">Les aplicacions apareixen aquí després que s\'activi la millora del moviment en vídeo mentre es reprodueix un vídeo en elles.</string>
+    <string name="memc_starting">Activació de la suavització de gràfics en moviment</string>
+    <string name="memc_starting_120">Activació de la suavització de moviment avançada</string>
+    <string name="memc_footer">Funciona mentre es reprodueixen vídeos en pantalla completa en orientació horitzontal. El consum de bateria augmentarà.</string>
+</resources>
