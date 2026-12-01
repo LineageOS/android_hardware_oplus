@@ -5,4 +5,7 @@
 -->
 <resources>
     <string name="alert_slider_mode_none">無</string>
+    <string name="alert_slider_mode_vibration">震動</string>
+    <string name="alert_slider_mode_dnd_total_silence">一律靜音</string>
+    <string name="alert_slider_mute_media_title">將媒體靜音</string>
 </resources>
