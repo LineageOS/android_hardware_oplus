@@ -6,6 +6,7 @@
 #include "FusionLightProcessor.h"
 
 #include <android-base/logging.h>
+#include <android-base/parsedouble.h>
 #include <android-base/properties.h>
 
 namespace android {
@@ -290,6 +291,7 @@ std::optional<double> CalculateViewLux(const FusionConfig& config,
     const auto& segment = config.segments[segment_index];
     const Eigen::Vector3d screen(sample.r, sample.g, sample.b);
     const Channels linearity = CalculateViewLinearity(config, brightness, pending_event.dc_mode);
+    const double leakage_scale = pending_event.dc_mode ? 1.0 : config.view_leakage_scale;
 
     Channels compensated;
     for (int channel = 0; channel < kChannelCount; ++channel) {
@@ -303,7 +305,7 @@ std::optional<double> CalculateViewLux(const FusionConfig& config,
                                 calibration[segment_index](channel, view);
             leakage += white ? -term : term;
         }
-        leakage = std::max(leakage * linearity[channel], 0.0);
+        leakage = std::max(leakage * linearity[channel] * leakage_scale, 0.0);
         compensated[channel] = std::max(pending_event.raw_channels[channel] - leakage, 0.0);
     }
     return CalculateLux(config, compensated, brightness, false);
@@ -481,6 +483,17 @@ bool FusionLightProcessor::initializeLocked() {
         calibration = LoadCalibration(*config);
     } else {
         view_calibration = LoadViewCalibration(*config);
+        const std::string leakage_scale =
+                android::base::GetProperty("ro.vendor.oplus.sensor.fusionlight_view_leakage_scale", "");
+        if (!leakage_scale.empty()) {
+            double scale;
+            if (android::base::ParseDouble(leakage_scale, &scale) && scale > 0.0 && scale <= 1.0) {
+                config->view_leakage_scale = scale;
+                LOG(INFO) << "Using FusionLight view leakage scale " << scale;
+            } else {
+                LOG(WARNING) << "Invalid FusionLight view leakage scale: " << leakage_scale;
+            }
+        }
     }
     sampler_.setConfig(config->cwb);
     {
