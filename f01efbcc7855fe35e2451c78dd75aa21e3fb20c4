@@ -52,6 +52,24 @@
       "parentUuid": "09203be9_5cb258f5",
       "revId": "f01efbcc7855fe35e2451c78dd75aa21e3fb20c4",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "db0d942d_3ff794d9",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-01T00:59:08Z",
+      "side": 1,
+      "message": "Done in: https://review.lineageos.org/c/LineageOS/android_lineage-sdk/+/515990",
+      "parentUuid": "c6318189_a106ad68",
+      "revId": "f01efbcc7855fe35e2451c78dd75aa21e3fb20c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
