@@ -23,9 +23,11 @@ namespace {
 constexpr size_t kMaxScreenSamples = 5;
 constexpr int64_t kSampleGracePeriods = 2;
 constexpr int64_t kCaptureStallPeriods = 8;
+constexpr auto kMaxIntegrationTime = 1s;
 
 struct PendingEvent {
     Event event;
+    std::chrono::nanoseconds integration_start;
     Channels raw_channels = Channels::Zero();
     int32_t brightness = 0;
     bool dc_mode = false;
@@ -309,10 +311,21 @@ std::optional<double> CalculateViewLux(const FusionConfig& config,
     return CalculateLux(config, compensated, brightness, false);
 }
 
-std::optional<CwbSample> SelectScreenSample(std::chrono::nanoseconds event_time,
+std::chrono::nanoseconds GetIntegrationStart(const Event& event) {
+    const auto event_time = std::chrono::nanoseconds(event.timestamp);
+    // The vendor reports ALS integration time in milliseconds in data[1].
+    const auto integration = std::chrono::duration<double, std::milli>(event.u.data[1]);
+    if (!std::isfinite(integration.count()) || integration <= 0ms ||
+        integration > kMaxIntegrationTime || integration > event_time) {
+        return event_time;
+    }
+    return event_time - std::chrono::duration_cast<std::chrono::nanoseconds>(integration);
+}
+
+std::optional<CwbSample> SelectScreenSample(std::chrono::nanoseconds integration_start,
                                             const std::deque<CwbSample>& samples) {
     for (auto sample = samples.rbegin(); sample != samples.rend(); ++sample) {
-        if (sample->frame_end <= event_time) {
+        if (sample->frame_end <= integration_start) {
             return *sample;
         }
     }
@@ -380,7 +393,7 @@ struct FusionLightProcessor::SharedState {
 
     bool updateCalibrationLocked(PendingEvent& pending_event) {
         const auto event_time = std::chrono::nanoseconds(pending_event.event.timestamp);
-        const auto sample = SelectScreenSample(event_time, screen_samples);
+        const auto sample = SelectScreenSample(pending_event.integration_start, screen_samples);
         if (!sample.has_value()) {
             return false;
         }
@@ -403,8 +416,8 @@ struct FusionLightProcessor::SharedState {
         }
         const auto& sample = screen_samples.back();
         const auto event_time = std::chrono::nanoseconds(waiting_for_sample->event.timestamp);
-        // A pending event may use a later capture only within two sample periods.
-        if (sample.frame_end >= event_time &&
+        // On startup, the only available frame may have arrived after integration started.
+        if (sample.frame_end >= waiting_for_sample->integration_start &&
             sample.frame_end - event_time <= config.cwb.screenshot_period * kSampleGracePeriods) {
             calibrateWithSampleLocked(*waiting_for_sample, sample);
             enqueueDeliveryLocked(std::move(waiting_for_sample->event));
@@ -654,8 +667,8 @@ void FusionLightProcessor::process(const Event& event, int32_t fusion_light_hand
             return;
         }
         state_->finishWaitingLocked();
-        PendingEvent pending_event{std::move(fusion_light_event), raw_channels, brightness,
-                                   dc_mode};
+        PendingEvent pending_event{std::move(fusion_light_event), GetIntegrationStart(event),
+                                   raw_channels, brightness, dc_mode};
         if (state_->updateCalibrationLocked(pending_event)) {
             state_->enqueueDeliveryLocked(std::move(pending_event.event));
         } else if (state_->cwb_failed) {
