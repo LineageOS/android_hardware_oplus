@@ -1,0 +1,21 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_static {
+    name: "libsensorssubhalhook",
+    defaults: ["hidl_defaults"],
+    srcs: ["SubHalHook.cpp"],
+    export_include_dirs: ["include"],
+    shared_libs: [
+        "android.hardware.sensors@2.0",
+        "android.hardware.sensors@2.1",
+        "libbase",
+        "libhidlbase",
+        "libutils",
+    ],
+    header_libs: ["android.hardware.sensors@2.X-multihal.header"],
+    export_header_lib_headers: ["android.hardware.sensors@2.X-multihal.header"],
+    vendor: true,
+}
