@@ -30,6 +30,7 @@ cc_library_shared {
     ],
     static_libs: [
         "libaidlcommonsupport",
+        "libsensorssubhalhook",
     ],
     header_libs: [
         "android.hardware.sensors@2.X-multihal.header",

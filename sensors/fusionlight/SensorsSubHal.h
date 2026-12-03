@@ -25,11 +25,12 @@ using ::android::hardware::sensors::V1_0::OperationMode;
 using ::android::hardware::sensors::V1_0::RateLevel;
 using ::android::hardware::sensors::V1_0::Result;
 using ::android::hardware::sensors::V1_0::SharedMemInfo;
+using ::android::hardware::sensors::V2_0::implementation::ScopedWakelock;
 using ::android::hardware::sensors::V2_1::Event;
 using ::android::hardware::sensors::V2_1::implementation::IHalProxyCallback;
 using ::android::hardware::sensors::V2_1::implementation::ISensorsSubHal;
 
-class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
+class SensorsSubHal : public ISensorsSubHal {
   public:
     SensorsSubHal();
 
@@ -52,35 +53,52 @@ class SensorsSubHal : public ISensorsSubHal, public IHalProxyCallback {
     const std::string getName() override;
     Return<Result> initialize(const sp<IHalProxyCallback>& hal_proxy_callback) override;
 
-    // ISensorsCallback
-    Return<void> onDynamicSensorsConnected(const hidl_vec<V1_0::SensorInfo>& sensor_infos) override;
-    Return<void> onDynamicSensorsDisconnected(const hidl_vec<int32_t>& sensor_handles) override;
-    Return<void> onDynamicSensorsConnected_2_1(
-            const hidl_vec<V2_1::SensorInfo>& sensor_infos) override;
-
-    // IHalProxyCallback
-    void postEvents(const std::vector<Event>& events, ScopedWakelock wakelock) override;
-    ScopedWakelock createScopedWakelock(bool lock) override;
-
   private:
-    enum class FlushTarget {
+    enum class Requester {
         kRaw,
         kFusionLight,
     };
 
+    class TargetCallback;
+
+    using TargetInitializeFn = Return<Result> (*)(ISensorsSubHal*, const sp<IHalProxyCallback>&);
+    using TargetActivateFn = Return<Result> (*)(ISensorsSubHal*, int32_t, bool);
+    using TargetFlushFn = Return<Result> (*)(ISensorsSubHal*, int32_t);
+
+    static Return<Result> TargetInitialize(ISensorsSubHal* self,
+                                           const sp<IHalProxyCallback>& hal_proxy_callback);
+    static Return<Result> TargetActivate(ISensorsSubHal* self, int32_t sensor_handle, bool enabled);
+    static Return<Result> TargetFlush(ISensorsSubHal* self, int32_t sensor_handle);
+
+    bool hookTarget();
+    void findSensors();
+
+    Return<Result> setEnabled(Requester requester, bool enabled);
+    Return<Result> requestFlush(Requester requester);
+    void onTargetEvents(const std::vector<Event>& events, ScopedWakelock wakelock);
     void emitFusionEvent(Event event);
 
-    std::unique_ptr<void, std::function<void(void*)>> lib_handle_;
-    V2_1::implementation::ISensorsSubHal* impl_;
-    sp<IHalProxyCallback> hal_proxy_callback_;
+    sp<IHalProxyCallback> targetCallback();
+    sp<IHalProxyCallback> fusionLightCallback();
+
+    ISensorsSubHal* target_ = nullptr;
+    TargetInitializeFn target_initialize_ = nullptr;
+    TargetActivateFn target_activate_ = nullptr;
+    TargetFlushFn target_flush_ = nullptr;
+
+    std::mutex callback_mutex_;
+    sp<IHalProxyCallback> target_callback_;
+    sp<IHalProxyCallback> fusion_light_callback_;
 
     FusionLightProcessor fusion_light_;
+    SensorInfo fusion_light_info_;
+    bool fusion_light_available_ = false;
+    int32_t high_pwm_handle_ = -1;
+
     std::mutex control_mutex_;
     std::mutex flush_call_mutex_;
     std::mutex flush_mutex_;
-    std::deque<FlushTarget> pending_flushes_;
-    int32_t high_pwm_handle_ = -1;
-    int32_t fusion_light_handle_ = -1;
+    std::deque<Requester> pending_flushes_;
     bool raw_enabled_ = false;
     std::atomic_bool fusion_light_enabled_ = false;
 };
