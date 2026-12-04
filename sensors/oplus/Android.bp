@@ -22,12 +22,18 @@ cc_library_shared {
         "libbase",
         "libhidlbase",
         "libutils",
-    ],
+    ] + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_FUSIONLIGHT"), {
+        true: ["sensors.oplus.fusionlight"],
+        default: [],
+    }),
     header_libs: ["sensors.oplus.plugin-headers"],
     cflags: [
         "-DLOG_TAG=\"sensors.oplus\"",
     ] + select(soong_config_variable("OPLUS_SENSORS", "BACKEND_SUBHAL_LIB_NAME"), {
         any @ flag_val: ["-DBACKEND_SUBHAL_LIB_NAME=\"" + flag_val + "\""],
+        default: [],
+    }) + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_FUSIONLIGHT"), {
+        true: ["-DENABLE_FUSIONLIGHT"],
         default: [],
     }),
     vendor: true,

@@ -35,6 +35,9 @@ constexpr int32_t kVirtualSensorHandleBase = 0x10000;
 // Plugins are shared libraries, enabled through soong config. They run in this order.
 std::vector<std::unique_ptr<Plugin>> CreatePlugins() {
     std::vector<std::unique_ptr<Plugin>> plugins;
+#ifdef ENABLE_FUSIONLIGHT
+    plugins.push_back(CreateFusionLightPlugin());
+#endif
     return plugins;
 }
 

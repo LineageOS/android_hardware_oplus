@@ -77,6 +77,9 @@ class Plugin : public SensorsControl {
     SensorsControl* next_ = nullptr;
 };
 
+// Plugin factories, defined by the plugin libraries.
+std::unique_ptr<Plugin> CreateFusionLightPlugin();
+
 }  // namespace oplus
 }  // namespace implementation
 }  // namespace subhal
