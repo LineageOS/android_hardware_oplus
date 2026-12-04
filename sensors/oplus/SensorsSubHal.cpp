@@ -38,6 +38,9 @@ std::vector<std::unique_ptr<Plugin>> CreatePlugins() {
 #ifdef ENABLE_FUSIONLIGHT
     plugins.push_back(CreateFusionLightPlugin());
 #endif
+#ifdef ENABLE_PEDOMETER_MINUTE
+    plugins.push_back(CreatePedometerMinutePlugin());
+#endif
     return plugins;
 }
 

@@ -25,6 +25,9 @@ cc_library_shared {
     ] + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_FUSIONLIGHT"), {
         true: ["sensors.oplus.fusionlight"],
         default: [],
+    }) + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_PEDOMETER_MINUTE"), {
+        true: ["sensors.oplus.pedometer_minute"],
+        default: [],
     }),
     header_libs: ["sensors.oplus.plugin-headers"],
     cflags: [
@@ -34,6 +37,9 @@ cc_library_shared {
         default: [],
     }) + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_FUSIONLIGHT"), {
         true: ["-DENABLE_FUSIONLIGHT"],
+        default: [],
+    }) + select(soong_config_variable("OPLUS_SENSORS", "ENABLE_PEDOMETER_MINUTE"), {
+        true: ["-DENABLE_PEDOMETER_MINUTE"],
         default: [],
     }),
     vendor: true,

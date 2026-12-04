@@ -1,0 +1,20 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "sensors.oplus.pedometer_minute",
+    defaults: ["hidl_defaults"],
+    srcs: ["PedometerMinutePlugin.cpp"],
+    shared_libs: [
+        "android.hardware.sensors@2.1",
+        "libbase",
+        "libhidlbase",
+    ],
+    header_libs: ["sensors.oplus.plugin-headers"],
+    cflags: [
+        "-DLOG_TAG=\"sensors.pedometer_minute\"",
+    ],
+    vendor: true,
+}
