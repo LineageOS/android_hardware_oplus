@@ -4,13 +4,13 @@
 //
 
 cc_library_shared {
-    name: "sensors.fusionlight",
+    name: "sensors.oplus.fusionlight",
     defaults: ["hidl_defaults"],
     srcs: [
         "CwbSampler.cpp",
         "FusionLightUtils.cpp",
         "FusionLightProcessor.cpp",
-        "SensorsSubHal.cpp",
+        "FusionLightPlugin.cpp",
     ],
     shared_libs: [
         "android.hardware.sensors@2.0",
@@ -32,15 +32,12 @@ cc_library_shared {
         "libaidlcommonsupport",
     ],
     header_libs: [
-        "android.hardware.sensors@2.X-multihal.header",
         "libeigen",
         "libhardware_headers",
+        "sensors.oplus.plugin-headers",
     ],
     cflags: [
         "-DLOG_TAG=\"sensors.fusionlight\"",
-    ] + select(soong_config_variable("OPLUS_SENSORS_FUSIONLIGHT", "BACKEND_SUBHAL_LIB_NAME"), {
-        any @ flag_val: ["-DBACKEND_SUBHAL_LIB_NAME=\"" + flag_val + "\""],
-        default: [],
-    }),
+    ],
     vendor: true,
 }
