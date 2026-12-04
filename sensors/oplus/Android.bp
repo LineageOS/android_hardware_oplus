@@ -1,0 +1,34 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_headers {
+    name: "sensors.oplus.plugin-headers",
+    export_include_dirs: ["include"],
+    header_libs: ["android.hardware.sensors@2.X-multihal.header"],
+    export_header_lib_headers: ["android.hardware.sensors@2.X-multihal.header"],
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "sensors.oplus",
+    defaults: ["hidl_defaults"],
+    srcs: ["SensorsSubHal.cpp"],
+    shared_libs: [
+        "android.hardware.sensors@2.0",
+        "android.hardware.sensors@2.0-ScopedWakelock",
+        "android.hardware.sensors@2.1",
+        "libbase",
+        "libhidlbase",
+        "libutils",
+    ],
+    header_libs: ["sensors.oplus.plugin-headers"],
+    cflags: [
+        "-DLOG_TAG=\"sensors.oplus\"",
+    ] + select(soong_config_variable("OPLUS_SENSORS", "BACKEND_SUBHAL_LIB_NAME"), {
+        any @ flag_val: ["-DBACKEND_SUBHAL_LIB_NAME=\"" + flag_val + "\""],
+        default: [],
+    }),
+    vendor: true,
+}
