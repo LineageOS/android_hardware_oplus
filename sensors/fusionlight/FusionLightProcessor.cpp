@@ -5,6 +5,8 @@
 
 #include "FusionLightProcessor.h"
 
+#include <deque>
+
 #include <android-base/logging.h>
 #include <android-base/properties.h>
 

@@ -9,6 +9,8 @@
 #include <aidl/vendor/qti/hardware/display/config/IDisplayConfig.h>
 #include <aidlcommonsupport/NativeHandle.h>
 #include <android-base/logging.h>
+#include <condition_variable>
+#include <mutex>
 #include <ui/ColorSpace.h>
 #include <ui/GraphicBuffer.h>
 
