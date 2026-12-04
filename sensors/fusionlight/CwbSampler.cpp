@@ -11,6 +11,8 @@
 #include <android-base/logging.h>
 #include <ui/ColorSpace.h>
 #include <ui/GraphicBuffer.h>
+#include <condition_variable>
+#include <mutex>
 
 namespace android {
 namespace hardware {
