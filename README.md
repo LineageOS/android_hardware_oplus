@@ -21,3 +21,4 @@
 | OPLUS_LINEAGE_VIBRATOR_HAL | USE_EFFECT_STREAM | Enable effect stream feature | false |
 | OPLUS_SENSORS | BACKEND_SUBHAL_LIB_NAME | Oplus Sensors SubHAL backend library name | sensors.qsh.so |
 | OPLUS_SENSORS | ENABLE_FUSIONLIGHT | Enable FusionLight plugin | false |
+| OPLUS_SENSORS | ENABLE_STEPKEEPALIVE | Enable step keepalive plugin | false |
