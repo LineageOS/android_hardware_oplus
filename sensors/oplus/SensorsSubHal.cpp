@@ -38,6 +38,9 @@ std::vector<std::unique_ptr<Plugin>> CreatePlugins() {
 #ifdef ENABLE_FUSIONLIGHT
     plugins.push_back(CreateFusionLightPlugin());
 #endif
+#ifdef ENABLE_STEPKEEPALIVE
+    plugins.push_back(CreateStepKeepalivePlugin());
+#endif
     return plugins;
 }
 

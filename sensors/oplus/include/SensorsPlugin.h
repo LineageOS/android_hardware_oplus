@@ -79,6 +79,7 @@ class Plugin : public SensorsControl {
 
 // Plugin factories, defined by the plugin libraries.
 std::unique_ptr<Plugin> CreateFusionLightPlugin();
+std::unique_ptr<Plugin> CreateStepKeepalivePlugin();
 
 }  // namespace oplus
 }  // namespace implementation
