@@ -34,6 +34,24 @@
       "parentUuid": "c54c06e4_a91ad9f6",
       "revId": "8e3bb008b6884e012555d6fb60b03587d05e131d",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "26df902e_147b24f0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-05T18:39:20Z",
+      "side": 1,
+      "message": "Actually, does this apply only on first time you boot COS17?",
+      "parentUuid": "38ebb752_9c637bd4",
+      "revId": "8e3bb008b6884e012555d6fb60b03587d05e131d",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
