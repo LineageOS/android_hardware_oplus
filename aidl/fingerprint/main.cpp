@@ -1,38 +1,71 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 The LineageOS Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "Fingerprint.h"
+#include "Utils.h"
 
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
 
-using aidl::android::hardware::biometrics::fingerprint::Fingerprint;
+#include <unistd.h>
 
-int main() {
-    LOG(INFO) << "Fingerprint HAL started";
-    ABinderProcess_setThreadPoolMaxThreadCount(0);
-    std::shared_ptr<Fingerprint> hal = ndk::SharedRefBase::make<Fingerprint>();
+#include <cstdint>
+#include <cstdlib>
+#include <string>
 
-    const std::string instance = std::string(Fingerprint::descriptor) + "/default";
-    binder_status_t status =
-            AServiceManager_registerLazyService(hal->asBinder().get(), instance.c_str());
-    CHECK_EQ(status, STATUS_OK);
-    AServiceManager_forceLazyServicesPersist(true);
+using aidl::android::hardware::biometrics::fingerprint::IFingerprint;
+using android::fingerprint::Fingerprint;
+using android::fingerprint::Utils;
+
+namespace {
+constexpr int32_t kRetryCount = 20;
+constexpr int32_t kRetryDelayUs = 500000;
+}  // namespace
+
+int main(int /*argc*/, char** /*argv*/) {
+    LOG(INFO) << "Starting Oplus fingerprint AIDL service";
+
+    // The stock HAL publishes both of these unconditionally at startup; the
+    // framework and the OPLUS tooling read them.
+    for (const char* key :
+         {"vendor.fingerprint.aidl.support", "persist.vendor.fingerprint.optical.support"}) {
+        if (!Utils::setProperty(key, "1")) {
+            LOG(WARNING) << "[FP_HAL][Service] failed to set " << key;
+        }
+    }
+
+    ABinderProcess_setThreadPoolMaxThreadCount(4);
+
+    auto hal = ndk::SharedRefBase::make<Fingerprint>();
+
+    bool initialized = false;
+    for (int32_t attempt = kRetryCount; attempt > 0; --attempt) {
+        if (hal->init() == 0) {
+            initialized = true;
+            break;
+        }
+        LOG(ERROR) << "Fingerprint initialization failed; retries remaining: " << attempt - 1;
+        usleep(kRetryDelayUs);
+    }
+    if (!initialized) {
+        LOG(ERROR) << "Fingerprint initialization exhausted its retry budget";
+        return EXIT_FAILURE;
+    }
+    const std::string instance = std::string(IFingerprint::descriptor) + "/default";
+    binder_status_t status = AServiceManager_addService(hal->asBinder().get(), instance.c_str());
+    if (status != STATUS_OK) {
+        LOG(ERROR) << "Fingerprint service registration failed, descriptor="
+                   << IFingerprint::descriptor << " status=" << status;
+        return EXIT_FAILURE;
+    }
+    LOG(INFO) << "Registered " << instance;
 
     ABinderProcess_joinThreadPool();
-    return EXIT_FAILURE;  // should not reach
+    LOG(ERROR) << "Fingerprint Binder thread pool exited unexpectedly";
+    return EXIT_FAILURE;
 }
