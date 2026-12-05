@@ -1,0 +1,7 @@
+service fps_hal /odm/bin/hw/android.hardware.biometrics.fingerprint-service.oplus
+    class hal
+    user nobody
+    group nobody
+    interface aidl android.hardware.biometrics.fingerprint.IFingerprint/default
+    oneshot
+    disabled

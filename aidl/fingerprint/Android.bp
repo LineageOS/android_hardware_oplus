@@ -1,0 +1,49 @@
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "android.hardware.biometrics.fingerprint-service.oplus",
+    owner: "oneplus",
+    device_specific: true,
+    relative_install_path: "hw",
+
+    init_rc: ["etc/android.hardware.biometrics.fingerprint-service.oplus.rc"],
+    vintf_fragments: ["etc/android.hardware.biometrics.fingerprint-service.oplus.xml"],
+
+    local_include_dirs: ["include"],
+    header_libs: ["libhardware_headers"],
+
+    srcs: [
+        "Fingerprint.cpp",
+        "Session.cpp",
+        "main.cpp",
+    ],
+
+    shared_libs: [
+        "android.hardware.biometrics.fingerprint-V3-ndk",
+        "android.hardware.biometrics.common-V3-ndk",
+        "android.hardware.keymaster-V4-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libdmabufheap",
+        "liblog",
+    ],
+
+    static_libs: [
+        "android.hardware.biometrics.common.thread",
+    ],
+
+    cpp_std: "c++20",
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+    ],
+
+    stl: "c++_shared",
+}
