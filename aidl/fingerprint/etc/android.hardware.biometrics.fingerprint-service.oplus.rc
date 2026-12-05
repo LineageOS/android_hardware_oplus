@@ -1,7 +1,46 @@
 service fps_hal /odm/bin/hw/android.hardware.biometrics.fingerprint-service.oplus
-    class hal
-    user nobody
-    group nobody
-    interface aidl android.hardware.biometrics.fingerprint.IFingerprint/default
-    oneshot
-    disabled
+    # "class hal" causes a race condition on some devices due to files created
+    # in /data. As a workaround, postpone startup until later in boot once
+    # /data is mounted.
+    class late_start
+    user system
+    group system input uhid
+    task_profiles ProcessCapacityHigh MaxPerformance
+
+on boot
+    # for fingerprint_device.
+    chown system system /dev/fingerprint_dev
+    chmod 0666 /dev/fingerprint_dev
+
+    # Compatibility setup previously provided by the proprietary Oplus Touch
+    # service. The OSS fingerprint and Lineage touch services run as system.
+    mkdir /data/vendor/touchconfig 0777 system system
+    chmod 0777 /data/vendor/touchconfig/sys_touch_function_feature_config.xml
+    chmod 0777 /data/vendor/touchconfig/sys_touch_algo_feature_config.xml
+    chown system system /dev/tp_misc
+    chown system system /proc/touchpanel/tp_fw_update
+    chown system system /proc/touchpanel/oplus_tp_limit_enable
+    chown system system /proc/touchpanel/oplus_tp_direction
+    chown system system /proc/touchpanel/double_tap_enable
+    chown system system /proc/touchpanel/coordinate
+    chown system system /proc/touchpanel/game_switch_enable
+    chown system system /proc/touchpanel/fp_enable
+    chown system system /proc/touchpanel/baseline_test
+    chown system system /proc/touchpanel/kernel_grip_handle
+    chown system system /proc/touchpanel/curved_size
+    chown system system /proc/touchpanel/charge_detect
+    chown system system /proc/touchpanel/wireless_charge_detect
+    chown system system /proc/touchpanel/gesture_support
+
+    # -----------------------  for optical sensor begin  ---------------------
+    mkdir /data/vendor/fingerprint_ori 0770 system system
+    mkdir /data/vendor/fingerprint_ori/dump 0770 system system
+    mkdir /data/vendor/fingerprint 0770 system system
+    mkdir /data/vendor/fingerprint/dump 0770 system system
+    mkdir /mnt/vendor/persist/fingerprint 0770 system system
+    chown system system /sys/kernel/oplus_display/hbm
+    chown system system /sys/kernel/oplus_display/nit_brightness
+    # -----------------------   for optical sensor end     -------------------
+
+on property:sys.boot_completed=1
+    setprop vendor.oplus.biometrics.fingerprint.boot_completed 1
