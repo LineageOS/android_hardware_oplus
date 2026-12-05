@@ -1,315 +1,277 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 The LineageOS Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "Session.h"
 
+#include "CallbackDispatcher.h"
+#include "OperationWatchdog.h"
+#include "OplusSessionBackend.h"
+
+#include <aidl/android/hardware/biometrics/common/BnCancellationSignal.h>
 #include <android-base/logging.h>
+#include <android/binder_status.h>
+#include <thread/Callable.h>
 
-#include "util/CancellationSignal.h"
+#include <future>
+#include <utility>
 
-#undef LOG_TAG
-#define LOG_TAG "FingerprintVirtualHalSession"
+namespace android::fingerprint {
+using aidl::android::hardware::biometrics::Callable;
+namespace {
 
-namespace aidl::android::hardware::biometrics::fingerprint {
+class RequestSignal final
+    : public aidl::android::hardware::biometrics::common::BnCancellationSignal {
+  public:
+    RequestSignal(std::weak_ptr<OplusSessionBackend> backend,
+                  std::shared_ptr<OperationCancellation> request)
+        : mBackend(std::move(backend)), mRequest(std::move(request)) {}
 
-void onClientDeath(void* cookie) {
-    LOG(INFO) << "FingerprintService has died";
-    Session* session = static_cast<Session*>(cookie);
-    if (session && !session->isClosed()) {
+    ndk::ScopedAStatus cancel() override {
+        if (auto backend = mBackend.lock()) backend->cancelOperation(mRequest);
+        return ndk::ScopedAStatus::ok();
+    }
+
+  private:
+    std::weak_ptr<OplusSessionBackend> mBackend;
+    const std::shared_ptr<OperationCancellation> mRequest;
+};
+
+}  // namespace
+
+Session::Session(std::shared_ptr<OplusSessionBackend> backend, std::shared_ptr<Callback> callback)
+    : mBackend(std::move(backend)),
+      mCallback(std::move(callback)),
+      mDeathRecipient(AIBinder_DeathRecipient_new(onClientDeath)),
+      mWorker(16) {
+    AIBinder_DeathRecipient_setOnUnlinked(mDeathRecipient.get(), onClientUnlinked);
+}
+
+Session::~Session() {
+    close();
+    mDeathRecipient.set(nullptr);
+}
+
+binder_status_t Session::linkToDeath(AIBinder* binder) {
+    if (binder == nullptr) return STATUS_UNEXPECTED_NULL;
+    // Binder owns this cookie until onUnlinked, including a failed link and a
+    // death callback racing destruction. Unlink/delete alone does not drain it.
+    auto* cookie = new DeathCookie{ref<Session>()};
+    return AIBinder_linkToDeath(binder, mDeathRecipient.get(), cookie);
+}
+
+bool Session::isClosed() const {
+    return mState.load() == State::Closed;
+}
+
+void Session::onClientDeath(void* cookie) {
+    const auto session = static_cast<DeathCookie*>(cookie)->session.lock();
+    if (session != nullptr && !session->isClosed()) {
+        LOG(INFO) << "Fingerprint service client died";
         session->close();
     }
 }
 
-Session::Session(int sensorId, int userId, std::shared_ptr<ISessionCallback> cb,
-                 FakeFingerprintEngine* engine, WorkerThread* worker)
-    : mSensorId(sensorId),
-      mUserId(userId),
-      mCb(std::move(cb)),
-      mEngine(engine),
-      mWorker(worker),
-      mScheduledState(SessionState::IDLING),
-      mCurrentState(SessionState::IDLING) {
-    CHECK_GE(mSensorId, 0);
-    CHECK_GE(mUserId, 0);
-    CHECK(mEngine);
-    CHECK(mWorker);
-    CHECK(mCb);
-
-    mDeathRecipient = AIBinder_DeathRecipient_new(onClientDeath);
+void Session::onClientUnlinked(void* cookie) {
+    delete static_cast<DeathCookie*>(cookie);
 }
 
-binder_status_t Session::linkToDeath(AIBinder* binder) {
-    return AIBinder_linkToDeath(binder, mDeathRecipient, this);
+void Session::reportError(Error error) {
+    postCallback([error](Callback& callback) { return callback.onError(error, 0); });
 }
 
-void Session::scheduleStateOrCrash(SessionState state) {
-    // TODO(b/166800618): call enterIdling from the terminal callbacks and restore these checks.
-    // CHECK(mScheduledState == SessionState::IDLING);
-    // CHECK(mCurrentState == SessionState::IDLING);
-    mScheduledState = state;
+void Session::postCallback(CallbackInvocation invoke, bool closing) {
+    auto callback = mCallback;
+    auto deliveryClosed = mDeliveryClosed;
+    // The backend releases shared hardware before publishing session closure.
+    // A client may create its replacement from onSessionClosed immediately.
+    if (closing) mState.store(State::Closed);
+    if (callback == nullptr || (!closing && deliveryClosed->load())) return;
+
+    CallbackDispatcher::instance().post([callback, deliveryClosed, closing,
+                                         invoke = std::move(invoke)] {
+        if (!closing && deliveryClosed->load()) return;
+        if (closing) deliveryClosed->store(true);
+        const auto status = invoke(*callback);
+        if (!status.isOk()) {
+            LOG(WARNING) << "Session: callback transaction failed: status=" << status.getStatus()
+                         << " exception=" << status.getExceptionCode();
+        }
+    });
 }
 
-void Session::enterStateOrCrash(SessionState state) {
-    CHECK(mScheduledState == state);
-    mCurrentState = state;
-    mScheduledState = SessionState::IDLING;
-}
-
-void Session::enterIdling() {
-    // TODO(b/166800618): call enterIdling from the terminal callbacks and rethink this conditional.
-    if (mCurrentState != SessionState::CLOSED) {
-        mCurrentState = SessionState::IDLING;
+ndk::ScopedAStatus Session::scheduleAndWait(std::function<ndk::ScopedAStatus()> operation) {
+    OperationWatchdog::Scope deadline("Session: queued operation exceeded 30 seconds");
+    if (!acceptsCalls()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
     }
+    std::promise<ndk::ScopedAStatus> result;
+    auto future = result.get_future();
+    auto task = Callable::from([this, operation = std::move(operation),
+                                result = std::move(result)]() mutable {
+        result.set_value(acceptsCalls() ? operation()
+                                        : ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE));
+    });
+    if (!mWorker.schedule(std::move(task))) {
+        return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+    }
+    // Do not return while queued work can still mutate the TA or publish a
+    // result for a later framework client. The deadline also covers queue time;
+    // recovery ends the process rather than leaving a timed-out task running.
+    return future.get();
 }
 
-bool Session::isClosed() {
-    return mCurrentState == SessionState::CLOSED;
+ndk::ScopedAStatus Session::scheduleCancellable(
+        std::function<ndk::ScopedAStatus(std::shared_ptr<OperationCancellation>)> operation,
+        std::shared_ptr<CancellationSignal>* out) {
+    if (out == nullptr) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+    }
+    if (!acceptsCalls()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+
+    auto state = std::make_shared<OperationCancellation>();
+    *out = ndk::SharedRefBase::make<RequestSignal>(mBackend, state);
+    auto task = Callable::from([this, operation = std::move(operation), state] {
+        if (!acceptsCalls()) return;
+        if (state->requested()) {
+            reportError(Error::CANCELED);
+        } else if (!operation(state).isOk()) {
+            reportError(Error::UNABLE_TO_PROCESS);
+        }
+    });
+    if (!acceptsCalls() || !mWorker.schedule(std::move(task))) {
+        reportError(Error::HW_UNAVAILABLE);
+    }
+    return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Session::generateChallenge() {
-    LOG(INFO) << "generateChallenge";
-    scheduleStateOrCrash(SessionState::GENERATING_CHALLENGE);
-
-    mWorker->schedule(Callable::from([this] {
-        enterStateOrCrash(SessionState::GENERATING_CHALLENGE);
-        mEngine->generateChallengeImpl(mCb.get());
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    return scheduleAndWait([backend = mBackend] { return backend->generateChallenge(); });
 }
 
 ndk::ScopedAStatus Session::revokeChallenge(int64_t challenge) {
-    LOG(INFO) << "revokeChallenge";
-    scheduleStateOrCrash(SessionState::REVOKING_CHALLENGE);
-
-    mWorker->schedule(Callable::from([this, challenge] {
-        enterStateOrCrash(SessionState::REVOKING_CHALLENGE);
-        mEngine->revokeChallengeImpl(mCb.get(), challenge);
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    auto backend = mBackend;
+    return scheduleAndWait([backend, challenge] { return backend->revokeChallenge(challenge); });
 }
 
-ndk::ScopedAStatus Session::enroll(const keymaster::HardwareAuthToken& hat,
-                                   std::shared_ptr<common::ICancellationSignal>* out) {
-    LOG(INFO) << "enroll";
-    scheduleStateOrCrash(SessionState::ENROLLING);
-
-    std::promise<void> cancellationPromise;
-    auto cancFuture = cancellationPromise.get_future();
-
-    mWorker->schedule(Callable::from([this, hat, cancFuture = std::move(cancFuture)] {
-        enterStateOrCrash(SessionState::ENROLLING);
-        if (shouldCancel(cancFuture)) {
-            mCb->onError(Error::CANCELED, 0 /* vendorCode */);
-        } else {
-            mEngine->enrollImpl(mCb.get(), hat, cancFuture);
-        }
-        enterIdling();
-    }));
-
-    *out = SharedRefBase::make<CancellationSignal>(std::move(cancellationPromise));
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::enroll(const HardwareAuthToken& hat,
+                                   std::shared_ptr<CancellationSignal>* out) {
+    return scheduleCancellable(
+            [backend = mBackend, hat](auto state) { return backend->enroll(hat, state); }, out);
 }
 
 ndk::ScopedAStatus Session::authenticate(int64_t operationId,
-                                         std::shared_ptr<common::ICancellationSignal>* out) {
-    LOG(INFO) << "authenticate";
-    scheduleStateOrCrash(SessionState::AUTHENTICATING);
-
-    std::promise<void> cancPromise;
-    auto cancFuture = cancPromise.get_future();
-
-    mWorker->schedule(Callable::from([this, operationId, cancFuture = std::move(cancFuture)] {
-        enterStateOrCrash(SessionState::AUTHENTICATING);
-        if (shouldCancel(cancFuture)) {
-            mCb->onError(Error::CANCELED, 0 /* vendorCode */);
-        } else {
-            mEngine->authenticateImpl(mCb.get(), operationId, cancFuture);
-        }
-        enterIdling();
-    }));
-
-    *out = SharedRefBase::make<CancellationSignal>(std::move(cancPromise));
-    return ndk::ScopedAStatus::ok();
+                                         std::shared_ptr<CancellationSignal>* out) {
+    return authenticateWithContext(operationId, OperationContext{}, out);
 }
 
-ndk::ScopedAStatus Session::detectInteraction(std::shared_ptr<common::ICancellationSignal>* out) {
-    LOG(INFO) << "detectInteraction";
-    scheduleStateOrCrash(SessionState::DETECTING_INTERACTION);
-
-    std::promise<void> cancellationPromise;
-    auto cancFuture = cancellationPromise.get_future();
-
-    mWorker->schedule(Callable::from([this, cancFuture = std::move(cancFuture)] {
-        enterStateOrCrash(SessionState::DETECTING_INTERACTION);
-        if (shouldCancel(cancFuture)) {
-            mCb->onError(Error::CANCELED, 0 /* vendorCode */);
-        } else {
-            mEngine->detectInteractionImpl(mCb.get(), cancFuture);
-        }
-        enterIdling();
-    }));
-
-    *out = SharedRefBase::make<CancellationSignal>(std::move(cancellationPromise));
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::detectInteraction(std::shared_ptr<CancellationSignal>* out) {
+    return scheduleCancellable(
+            [backend = mBackend](auto state) { return backend->detectInteraction(state); }, out);
 }
 
 ndk::ScopedAStatus Session::enumerateEnrollments() {
-    LOG(INFO) << "enumerateEnrollments";
-    scheduleStateOrCrash(SessionState::ENUMERATING_ENROLLMENTS);
-
-    mWorker->schedule(Callable::from([this] {
-        enterStateOrCrash(SessionState::ENUMERATING_ENROLLMENTS);
-        mEngine->enumerateEnrollmentsImpl(mCb.get());
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    return scheduleAndWait([backend = mBackend] { return backend->enumerateEnrollments(); });
 }
 
 ndk::ScopedAStatus Session::removeEnrollments(const std::vector<int32_t>& enrollmentIds) {
-    LOG(INFO) << "removeEnrollments, size:" << enrollmentIds.size();
-    scheduleStateOrCrash(SessionState::REMOVING_ENROLLMENTS);
-
-    mWorker->schedule(Callable::from([this, enrollmentIds] {
-        enterStateOrCrash(SessionState::REMOVING_ENROLLMENTS);
-        mEngine->removeEnrollmentsImpl(mCb.get(), enrollmentIds);
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    auto backend = mBackend;
+    return scheduleAndWait(
+            [backend, enrollmentIds] { return backend->removeEnrollments(enrollmentIds); });
 }
 
 ndk::ScopedAStatus Session::getAuthenticatorId() {
-    LOG(INFO) << "getAuthenticatorId";
-    scheduleStateOrCrash(SessionState::GETTING_AUTHENTICATOR_ID);
-
-    mWorker->schedule(Callable::from([this] {
-        enterStateOrCrash(SessionState::GETTING_AUTHENTICATOR_ID);
-        mEngine->getAuthenticatorIdImpl(mCb.get());
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    return scheduleAndWait([backend = mBackend] { return backend->getAuthenticatorId(); });
 }
 
 ndk::ScopedAStatus Session::invalidateAuthenticatorId() {
-    LOG(INFO) << "invalidateAuthenticatorId";
-    scheduleStateOrCrash(SessionState::INVALIDATING_AUTHENTICATOR_ID);
-
-    mWorker->schedule(Callable::from([this] {
-        enterStateOrCrash(SessionState::INVALIDATING_AUTHENTICATOR_ID);
-        mEngine->invalidateAuthenticatorIdImpl(mCb.get());
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+    return scheduleAndWait([backend = mBackend] { return backend->invalidateAuthenticatorId(); });
 }
 
-ndk::ScopedAStatus Session::resetLockout(const keymaster::HardwareAuthToken& hat) {
-    LOG(INFO) << "resetLockout";
-    scheduleStateOrCrash(SessionState::RESETTING_LOCKOUT);
-
-    mWorker->schedule(Callable::from([this, hat] {
-        enterStateOrCrash(SessionState::RESETTING_LOCKOUT);
-        mEngine->resetLockoutImpl(mCb.get(), hat);
-        enterIdling();
-    }));
-
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::resetLockout(const HardwareAuthToken& hat) {
+    return scheduleAndWait([backend = mBackend, hat] { return backend->resetLockout(hat); });
 }
 
 ndk::ScopedAStatus Session::close() {
-    LOG(INFO) << "close";
-    // TODO(b/166800618): call enterIdling from the terminal callbacks and restore this check.
-    // CHECK(mCurrentState == SessionState::IDLING) << "Can't close a non-idling session.
-    // Crashing.";
-    mCurrentState = SessionState::CLOSED;
-    mCb->onSessionClosed();
-    AIBinder_DeathRecipient_delete(mDeathRecipient);
-    return ndk::ScopedAStatus::ok();
+    State expected = State::Open;
+    if (!mState.compare_exchange_strong(expected, State::Closing)) {
+        return ndk::ScopedAStatus::ok();
+    }
+    mDeliveryClosed->store(true);
+    ndk::ScopedAStatus status = mBackend != nullptr ? mBackend->close() : ndk::ScopedAStatus::ok();
+    // Unpublished construction has no sink and therefore no SessionClosed.
+    mState.store(State::Closed);
+    return status;
 }
 
-ndk::ScopedAStatus Session::onPointerDown(int32_t pointerId, int32_t x, int32_t y, float minor,
-                                          float major) {
-    LOG(INFO) << "onPointerDown";
-    mWorker->schedule(Callable::from([this, pointerId, x, y, minor, major] {
-        mEngine->onPointerDownImpl(pointerId, x, y, minor, major);
-        enterIdling();
-    }));
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::onPointerDown(int32_t pointerId, int32_t, int32_t, float, float) {
+    if (!acceptsCalls()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return mBackend->dispatchTouch(true, pointerId);
 }
 
 ndk::ScopedAStatus Session::onPointerUp(int32_t pointerId) {
-    LOG(INFO) << "onPointerUp";
-    mWorker->schedule(Callable::from([this, pointerId] {
-        mEngine->onPointerUpImpl(pointerId);
-        enterIdling();
-    }));
-    return ndk::ScopedAStatus::ok();
+    if (!acceptsCalls()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return mBackend->dispatchTouch(false, pointerId);
 }
 
 ndk::ScopedAStatus Session::onUiReady() {
-    LOG(INFO) << "onUiReady";
-    mWorker->schedule(Callable::from([this] {
-        mEngine->onUiReadyImpl();
-        enterIdling();
-    }));
-    return ndk::ScopedAStatus::ok();
+    if (!acceptsCalls()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return mBackend->onUiReady();
 }
 
-ndk::ScopedAStatus Session::authenticateWithContext(
-        int64_t operationId, const common::OperationContext& /*context*/,
-        std::shared_ptr<common::ICancellationSignal>* out) {
-    return authenticate(operationId, out);
+ndk::ScopedAStatus Session::authenticateWithContext(int64_t operationId,
+                                                    const OperationContext& context,
+                                                    std::shared_ptr<CancellationSignal>* out) {
+    if (!acceptsCalls()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+    auto backend = mBackend;
+    const uint64_t contextRevision = backend->authenticationContextRevision();
+    return scheduleCancellable(
+            [backend, operationId, display = context.displayState, contextRevision](auto state) {
+                return backend->authenticate(operationId, display, contextRevision, state);
+            },
+            out);
 }
 
-ndk::ScopedAStatus Session::enrollWithContext(const keymaster::HardwareAuthToken& hat,
-                                              const common::OperationContext& /*context*/,
-                                              std::shared_ptr<common::ICancellationSignal>* out) {
+ndk::ScopedAStatus Session::enrollWithContext(const HardwareAuthToken& hat,
+                                              const OperationContext& /*context*/,
+                                              std::shared_ptr<CancellationSignal>* out) {
     return enroll(hat, out);
 }
 
-ndk::ScopedAStatus Session::detectInteractionWithContext(
-        const common::OperationContext& /*context*/,
-        std::shared_ptr<common::ICancellationSignal>* out) {
+ndk::ScopedAStatus Session::detectInteractionWithContext(const OperationContext& /*context*/,
+                                                         std::shared_ptr<CancellationSignal>* out) {
     return detectInteraction(out);
 }
 
 ndk::ScopedAStatus Session::onPointerDownWithContext(const PointerContext& context) {
-    return onPointerDown(context.pointerId, context.x, context.y, context.minor, context.major);
+    // This native-touch backend does not consume coordinates. In particular,
+    // do not convert arbitrary AIDL floats to integers just to discard them.
+    return onPointerDown(context.pointerId, 0, 0, context.minor, context.major);
 }
 
 ndk::ScopedAStatus Session::onPointerUpWithContext(const PointerContext& context) {
     return onPointerUp(context.pointerId);
 }
 
-ndk::ScopedAStatus Session::onContextChanged(const common::OperationContext& /*context*/) {
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::onContextChanged(const OperationContext& context) {
+    if (!acceptsCalls()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return mBackend->onContextChanged(context.displayState);
 }
 
-ndk::ScopedAStatus Session::onPointerCancelWithContext(const PointerContext& /*context*/) {
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::onPointerCancelWithContext(const PointerContext& context) {
+    return onPointerUp(context.pointerId);
 }
 
-ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool /*shouldIgnore*/) {
-    return ndk::ScopedAStatus::ok();
+ndk::ScopedAStatus Session::setIgnoreDisplayTouches(bool shouldIgnore) {
+    if (!acceptsCalls()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return mBackend->setIgnoreDisplayTouches(shouldIgnore);
 }
 
-}  // namespace aidl::android::hardware::biometrics::fingerprint
+}  // namespace android::fingerprint
