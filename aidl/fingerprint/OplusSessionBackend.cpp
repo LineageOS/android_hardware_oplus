@@ -1,0 +1,802 @@
+/*
+ * Copyright (C) 2026 The LineageOS Project
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include "OplusSessionBackend.h"
+
+#include "AuthToken.h"
+#include "Device.h"
+#include "FingerprintCommon.h"
+#include "FingerprintEngine.h"
+#include "FingerprintNotify.h"
+#include "OperationWatchdog.h"
+#include "OplusHardwareContext.h"
+#include "PerfTrace.h"
+#include "Utils.h"
+
+#include <aidl/android/hardware/biometrics/common/DisplayState.h>
+
+#include <android-base/logging.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
+#include <fstream>
+#include <optional>
+#include <string>
+#include <utility>
+
+using aidl::android::hardware::biometrics::common::DisplayState;
+using aidl::android::hardware::biometrics::fingerprint::Error;
+using aidl::android::hardware::keymaster::HardwareAuthToken;
+
+namespace android {
+namespace fingerprint {
+
+namespace {
+// Per-user directory the TA keeps the fingerprint data in. The framework keeps
+// one active session per sensor, so a session binds this once when created.
+std::string userDataPath(int32_t userId) {
+    return "/data/vendor_de/" + std::to_string(userId) + "/fpdata";
+}
+
+// The display driver exposes the panel's fingerprint type in this node. Bit 4
+// selects the local-HBM UI_READY timing: local-HBM panels post UI_READY when
+// the prompt overlay is configured, while global-HBM panels post it when the
+// pressed icon and whole-panel HBM turn on at touch time.
+constexpr char kFpTypePath[] = "/sys/kernel/oplus_display/fp_type";
+constexpr unsigned int kLocalHbmBit = 1u << 4;
+
+bool panelUsesLocalHbm() {
+    static std::mutex mutex;
+    static std::optional<bool> classification;
+    static bool warned = false;
+    std::lock_guard lock(mutex);
+    if (!classification) {
+        OperationWatchdog::Scope deadline(
+                "OplusSessionBackend: panel classification exceeded 30 seconds");
+        std::ifstream file(kFpTypePath);
+        unsigned int fpType = 0;
+        if (!(file >> fpType)) {
+            if (!warned) {
+                LOG(WARNING) << "cannot read " << kFpTypePath << "; assuming global HBM timing";
+                warned = true;
+            }
+            return false;
+        }
+        const bool local = (fpType & kLocalHbmBit) != 0;
+        LOG(INFO) << "fingerprint: panel fp_type=" << fpType << " (" << (local ? "local" : "global")
+                  << " HBM)";
+        classification = local;
+    }
+    return *classification;
+}
+
+// Reuse across operations follows panel/display policy. The first READY for
+// the current operation may precede native DOWN on either panel type.
+OpticalInputPolicy authenticationPolicy(DisplayState state) {
+    switch (state) {
+        case DisplayState::LOCKSCREEN:
+        case DisplayState::SCREENSAVER:
+            return {.mode = WorkMode::Authenticate,
+                    .reusePanelReady = panelUsesLocalHbm(),
+                    .allowWakeRelease = false};
+        case DisplayState::UNKNOWN: {
+            // Legacy callers lack context; retain their tested wake fallback.
+            const bool reuse = panelUsesLocalHbm();
+            return {.mode = WorkMode::Authenticate,
+                    .reusePanelReady = reuse,
+                    .allowWakeRelease = !reuse};
+        }
+        case DisplayState::NO_UI:
+        case DisplayState::AOD:
+        default:
+            return {.mode = WorkMode::Authenticate,
+                    .reusePanelReady = false,
+                    .allowWakeRelease = true};
+    }
+}
+
+}  // namespace
+
+OplusSessionBackend::OplusSessionBackend(OplusHardwareContext* context, int32_t sensorId,
+                                         int32_t userId)
+    : mContext(context), mUserId(userId), mLockout(sensorId, userId, userDataPath(userId)) {}
+
+OplusSessionBackend::~OplusSessionBackend() {
+    close();
+}
+
+int OplusSessionBackend::init() {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: session initialization exceeded 30 seconds");
+    if (mInitialized) {
+        return mSealed ? -1 : 0;
+    }
+    if (mContext == nullptr || !mContext->healthy() || mContext->core() == nullptr || mUserId < 0 ||
+        !mContext->claimSession(this)) {
+        return -1;
+    }
+    // A failed group bind must not publish a session attached to another user.
+    // One TA is shared by every user's session, so init claims exclusive
+    // ownership before binding this session's user database.
+    mContext->beginOperationSetup();
+    const int ret = mContext->core()->setActiveGroup(static_cast<uint32_t>(mUserId),
+                                                     userDataPath(mUserId).c_str());
+    mContext->endOperationSetup();
+    if (ret != 0) {
+        LOG(ERROR) << "OplusSessionBackend: cannot bind the database for user " << mUserId << ": "
+                   << ret;
+        mContext->releaseSession(this);
+        return ret;
+    }
+    mContext->notify()->attach(this);
+    mInitialized = true;
+    return 0;
+}
+
+bool OplusSessionBackend::activate(CallbackSink sink) {
+    std::lock_guard apiLock(mApiMutex);
+    if (!isUsable()) return false;
+    {
+        std::lock_guard lock(mEventSinkMutex);
+        mEventSink = std::move(sink);
+    }
+    if (!mLockoutTimer.joinable()) {
+        mLockoutTimer = std::thread(&OplusSessionBackend::lockoutTimerLoop, this);
+    }
+    return true;
+}
+
+uint64_t OplusSessionBackend::authenticationContextRevision() const {
+    return mContext != nullptr ? mContext->authenticationContextRevision() : 0;
+}
+
+bool OplusSessionBackend::isUsable() const {
+    return !mSealed && mContext != nullptr && mContext->core() != nullptr &&
+           mContext->ownsSession(this) && mContext->healthy();
+}
+
+bool OplusSessionBackend::hasActiveOperation() const {
+    std::lock_guard lock(mNotificationMutex);
+    return mOperationPhase != OperationPhase::Inactive;
+}
+
+ndk::ScopedAStatus OplusSessionBackend::requireUsable() const {
+    if (!isUsable()) return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::requireUsableIdle() const {
+    if (!isUsable() || hasActiveOperation()) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+void OplusSessionBackend::emit(CallbackInvocation invoke) {
+    std::lock_guard lock(mEventSinkMutex);
+    if (mEventSink != nullptr && !mSealed.load()) mEventSink(std::move(invoke), false);
+}
+
+void OplusSessionBackend::emitError(Error error) {
+    emit([error](Callback& callback) { return callback.onError(error, 0); });
+}
+
+void OplusSessionBackend::emitClosingEvent() {
+    std::lock_guard lock(mEventSinkMutex);
+    if (mEventSink != nullptr) {
+        mEventSink([](Callback& callback) { return callback.onSessionClosed(); }, true);
+    }
+}
+
+bool OplusSessionBackend::beginOperation(std::shared_ptr<OperationCancellation> cancellation) {
+    {
+        std::lock_guard lock(mNotificationMutex);
+        if (mSealed || mCancellation != nullptr || cancellation == nullptr ||
+            cancellation->requested()) {
+            return false;
+        }
+        mOperationPhase = OperationPhase::Configuring;
+        mCancellation = cancellation;
+    }
+    mContext->setOperationCancellation(std::move(cancellation));
+    mContext->perf().clearSetup();
+    return true;
+}
+
+void OplusSessionBackend::finishOperation() {
+    mCancellation.reset();
+    mOperationPhase = OperationPhase::Inactive;
+}
+
+void OplusSessionBackend::cancelOperation(const std::shared_ptr<OperationCancellation>& request) {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: cancellation exceeded 30 seconds");
+    std::lock_guard publicationLock(mCancelPublicationMutex);
+    {
+        std::lock_guard notifyLock(mNotificationMutex);
+        if (mSealed) return;
+        // The signal exists before setup is queued. An old signal can only
+        // mark its own request; it cannot affect the next operation.
+        if (request != mCancellation || mOperationPhase == OperationPhase::Configuring) {
+            request->request();
+            return;
+        }
+        // Save and cancellation compete under the same lock. Once a final
+        // sample owns Save, even the input stop flag must remain untouched.
+        if (mOperationPhase != OperationPhase::Running) return;
+        request->request();
+        mOperationPhase = OperationPhase::Canceling;
+    }
+    // The native worker owns TA Cancel and disarms reporting. Publish the
+    // framework cancellation only after that cleanup, without blocking Binder.
+    std::weak_ptr<OplusSessionBackend> weak = weak_from_this();
+    mContext->disableUireadyReuse();
+    mContext->requestCancel([weak, request] {
+        if (auto session = weak.lock()) {
+            session->finishCanceledOperation(request);
+        }
+    });
+}
+
+void OplusSessionBackend::finishCanceledOperation(
+        const std::shared_ptr<OperationCancellation>& request) {
+    bool notify = false;
+    {
+        std::lock_guard lock(mNotificationMutex);
+        if (!mSealed && mCancellation == request && mOperationPhase == OperationPhase::Canceling) {
+            finishOperation();
+            notify = true;
+        }
+    }
+    if (notify) {
+        emitError(Error::CANCELED);
+    }
+}
+
+// Caller holds mNotificationMutex. Expiry and its notification are serialized
+// with reset/close, so a timer cannot clear a newer lockout or notify a closed
+// session.
+bool OplusSessionBackend::reportLockout() {
+    const auto state = mLockout.query();
+    if (state.expired) {
+        emit([](Callback& callback) { return callback.onLockoutCleared(); });
+    }
+    if (state.mode == LockoutMode::None) {
+        return false;
+    }
+    finishOperation();
+    if (state.mode == LockoutMode::Timed) {
+        const auto duration = static_cast<int64_t>((state.remainingUs + 999) / 1000);
+        emit([duration](Callback& callback) { return callback.onLockoutTimed(duration); });
+    } else if (state.mode == LockoutMode::Permanent) {
+        emit([](Callback& callback) { return callback.onLockoutPermanent(); });
+    } else {
+        emitError(Error::UNABLE_TO_PROCESS);
+    }
+    mLockoutTimerCond.notify_one();
+    return true;
+}
+
+void OplusSessionBackend::lockoutTimerLoop() {
+    // Lockout transitions and close take this same lock. Release it only in
+    // wait so a reset or new cooldown cannot be missed after the query.
+    std::unique_lock lock(mNotificationMutex);
+    while (!mSealed) {
+        const auto state = mLockout.query();
+        if (state.expired) {
+            emit([](Callback& callback) { return callback.onLockoutCleared(); });
+        }
+        if (state.mode == LockoutMode::Timed) {
+            // Recheck boot time after suspend; a steady-clock wait alone would
+            // incorrectly extend the cooldown by time spent asleep.
+            const auto delay =
+                    std::chrono::microseconds(std::min<uint64_t>(state.remainingUs, 250'000));
+            mLockoutTimerCond.wait_for(lock, delay);
+        } else {
+            mLockoutTimerCond.wait(lock);
+        }
+    }
+}
+
+void OplusSessionBackend::onAuthenticationResult(uint32_t fid, const TaAuthToken& raw) {
+    if (fid != 0) {
+        finishOperation();
+        if (mLockout.clearFailedAttempts(LockoutTracker::ResetReason::AuthenticationSucceeded)) {
+            emit([id = static_cast<int32_t>(fid),
+                  token = fromTaAuthToken(raw)](Callback& callback) {
+                return callback.onAuthenticationSucceeded(id, token);
+            });
+        } else {
+            mContext->core()->setWorkMode(WorkMode::Idle);
+            mContext->requestCancel();
+            emitError(Error::UNABLE_TO_PROCESS);
+        }
+        setTouchReport(false);
+    } else {
+        const auto state = mLockout.recordFailedAttempt();
+        if (state.mode == LockoutMode::None) {
+            emit([](Callback& callback) { return callback.onAuthenticationFailed(); });
+        } else {
+            mContext->core()->setWorkMode(WorkMode::Idle);
+            mContext->requestCancel();
+            setTouchReport(false);
+            reportLockout();
+        }
+    }
+}
+
+// Drops the work mode, so touches arriving afterwards do nothing, then aborts
+// any operation still open in the TA and wakes a capture waiting for the UI.
+void OplusSessionBackend::abortTaOperation() {
+    if (mContext->core() != nullptr) mContext->core()->setWorkMode(WorkMode::Idle);
+    mContext->requestCancel();
+    mContext->disableUireadyReuse();
+    setTouchReport(false);
+}
+
+int OplusSessionBackend::setTouchReport(bool enable) {
+    if (mContext == nullptr || mContext->device() == nullptr) {
+        return -1;
+    }
+    const int ret = mContext->device()->setTpReportEnabled(enable);
+    if (ret != 0) {
+        LOG(WARNING) << "OplusSessionBackend: cannot " << (enable ? "arm" : "disarm")
+                     << " fingerprint reporting: " << ret;
+        // Disarm is idempotent. Stop admission immediately and retry it in the
+        // native cleanup batch, after any synchronous TA owner has returned.
+        if (!enable) mContext->requestCancel();
+    }
+    return ret;
+}
+
+ndk::ScopedAStatus OplusSessionBackend::failOperationSetup(const char* operation, int ret,
+                                                           SetupGate gate, bool canceled) {
+    LOG(ERROR) << "OplusSessionBackend: " << operation << " setup failed: " << ret;
+    bool notifyFailure;
+    {
+        std::lock_guard notifyLock(mNotificationMutex);
+        notifyFailure = mCancellation != nullptr;
+        canceled = canceled || (mCancellation && mCancellation->requested());
+        mOperationPhase = OperationPhase::Canceling;
+    }
+    abortTaOperation();
+    if (gate == SetupGate::Held) mContext->endOperationSetup();
+    mContext->waitForWorkIdle();
+    {
+        std::lock_guard notifyLock(mNotificationMutex);
+        finishOperation();
+    }
+    if (notifyFailure || canceled) {
+        const bool expired = ret == kTaEnrollTimeout;
+        emitError(canceled ? Error::CANCELED
+                           : (expired ? Error::TIMEOUT : Error::UNABLE_TO_PROCESS));
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::completeOperationSetup(
+        const char* operation, std::chrono::steady_clock::time_point setupStart,
+        std::shared_ptr<OperationCancellation> cancellation) {
+    if (cancellation == nullptr || cancellation->requested()) {
+        return failOperationSetup(operation, -ECANCELED, SetupGate::Held, true);
+    }
+    const int touchRet = setTouchReport(true);
+    if (touchRet != 0) {
+        return failOperationSetup(operation, touchRet);
+    }
+    SetupGate gate = SetupGate::Held;
+    {
+        // Publish Running together with opening the press gate. A cancellation
+        // during setup belongs to this thread until the handoff succeeds.
+        std::lock_guard lock(mNotificationMutex);
+        if (!cancellation->requested()) {
+            if (mContext->endOperationSetup()) mOperationPhase = OperationPhase::Running;
+            gate = SetupGate::Released;
+        }
+        if (mOperationPhase == OperationPhase::Running) {
+            mContext->perf().recordSetup(operation, setupStart);
+            return ndk::ScopedAStatus::ok();
+        }
+    }
+    if (gate == SetupGate::Held) return failOperationSetup(operation, -ECANCELED, gate, true);
+    return failOperationSetup("input event loss", -1, SetupGate::Released);
+}
+
+ndk::ScopedAStatus OplusSessionBackend::generateChallenge() {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: challenge generation exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    mContext->beginOperationSetup();
+    mContext->core()->setWorkMode(WorkMode::Idle);
+    uint64_t challenge = 0;
+    const int ret = mContext->core()->preEnroll(&challenge);
+    mContext->endOperationSetup();
+    if (ret != 0) {
+        LOG(ERROR) << "OplusSessionBackend: challenge generation failed: " << ret;
+        return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+    }
+    // All three stock services ask the TA on every call. Keep the returned
+    // trusted value rather than inventing a host challenge or a cache lifetime.
+    // The AIDL field is signed, but the TA treats these 64 bits as opaque; keep
+    // the same two's-complement bit pattern used by the stock services.
+    const auto value = Utils::toAidlOpaqueId(challenge);
+    mChallenges.insert(value);
+    emit([value](Callback& callback) { return callback.onChallengeGenerated(value); });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::revokeChallenge(int64_t challenge) {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: challenge revocation exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    // The recovered PostEnroll command has no challenge argument. Calling it
+    // while another client still holds a challenge could revoke that client's
+    // TA state too. Enforce selective revocation locally and close the trusted
+    // transaction only after the final live host reference is revoked.
+    if (mChallenges.contains(challenge) && mChallenges.size() == 1) {
+        mContext->beginOperationSetup();
+        mContext->core()->setWorkMode(WorkMode::Idle);
+        const int ret = mContext->core()->postEnroll();
+        mContext->endOperationSetup();
+        if (ret != 0) {
+            LOG(ERROR) << "OplusSessionBackend: challenge revocation failed: " << ret;
+            return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+        }
+    }
+    mChallenges.erase(challenge);
+    // AIDL also requires acknowledgement for an unknown challenge; do not
+    // revoke the current TA transaction merely because the old ID was passed.
+    emit([challenge](Callback& callback) { return callback.onChallengeRevoked(challenge); });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::enroll(
+        const HardwareAuthToken& hat, std::shared_ptr<OperationCancellation> cancellation) {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: enrollment setup exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    FingerprintEngine* core = mContext->core();
+    const auto setupStart = PerfTrace::startTime();
+    // Enrollment's prompt is already visible and the panel can post UI_READY
+    // just before native DOWN. Keep that latch so touch admission does not
+    // discard the readiness event before the worker consumes it.
+    mContext->beginClientOperationSetup(
+            {.mode = WorkMode::Enroll, .reusePanelReady = true, .allowWakeRelease = false});
+    if (!beginOperation(cancellation)) {
+        return failOperationSetup("enroll cancellation", -ECANCELED, SetupGate::Held, true);
+    }
+    core->setWorkMode(WorkMode::Idle);
+    if (!mChallenges.contains(hat.challenge) || hat.mac.size() != kAuthTokenMacSize) {
+        return failOperationSetup("enroll token", -1);
+    }
+    // Forward the original TA challenge and credential token. Do not replace
+    // them with a newly generated challenge while opening enrollment.
+    const int ret = core->enroll(toTaAuthToken(hat), static_cast<uint32_t>(mUserId));
+    if (ret != 0) {
+        if (ret == kTaEnrollTimeout) {
+            mChallenges.erase(hat.challenge);
+        }
+        return failOperationSetup("enroll", ret);
+    }
+    core->setWorkMode(WorkMode::Enroll);
+    return completeOperationSetup("enroll", setupStart, std::move(cancellation));
+}
+
+ndk::ScopedAStatus OplusSessionBackend::authenticate(
+        int64_t operationId, DisplayState display, uint64_t contextRevision,
+        std::shared_ptr<OperationCancellation> cancellation) {
+    const auto policy = authenticationPolicy(display);
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: authentication setup exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    FingerprintEngine* core = mContext->core();
+    const auto setupStart = PerfTrace::startTime();
+    // Select the UI-ready mode before waiting for the previous worker, so this
+    // operation's UI_READY is not dropped while the old AuthenticateFinish is
+    // still unwinding.
+    mContext->beginClientOperationSetup(policy, contextRevision);
+    bool lockedOut;
+    {
+        std::lock_guard notifyLock(mNotificationMutex);
+        lockedOut = reportLockout();
+    }
+    // Finish the local lockout decision before changing input admission.
+    if (lockedOut) {
+        core->setWorkMode(WorkMode::Idle);
+        mContext->disableUireadyReuse();
+        setTouchReport(false);
+        mContext->endOperationSetup();
+        return ndk::ScopedAStatus::ok();
+    }
+    if (!beginOperation(cancellation)) {
+        return failOperationSetup("authenticate cancellation", -ECANCELED, SetupGate::Held, true);
+    }
+    core->setWorkMode(WorkMode::Idle);
+    int ret =
+            core->authenticate(static_cast<uint64_t>(operationId), static_cast<uint32_t>(mUserId));
+    if (ret != 0) {
+        LOG(WARNING) << "OplusSessionBackend: cannot open the authenticate session: " << ret
+                     << ", cancelling and retrying";
+        mContext->cleanupChecked("authenticate reopen");
+        ret = core->authenticate(static_cast<uint64_t>(operationId),
+                                 static_cast<uint32_t>(mUserId));
+    }
+    if (ret != 0) {
+        return failOperationSetup("authenticate", ret);
+    }
+    core->setWorkMode(WorkMode::Authenticate);
+    // Pre-arm is an optimization: its explicit touch-time retry remains valid
+    // because the Authenticate command above already opened the TA session.
+    const int prearmRet = core->prepareAuthenticate();
+    if (prearmRet != 0) {
+        LOG(WARNING) << "OplusSessionBackend: pre-arm failed, touch will retry: " << prearmRet;
+    }
+    return completeOperationSetup("auth", setupStart, std::move(cancellation));
+}
+
+ndk::ScopedAStatus OplusSessionBackend::detectInteraction(
+        std::shared_ptr<OperationCancellation> cancellation) {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: interaction setup exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    // No TA command here: the group was bound when the session was created and
+    // the detect path only arms the work mode and screen-on touch reporting.
+    const auto setupStart = PerfTrace::startTime();
+    mContext->beginClientOperationSetup(
+            {.mode = WorkMode::Detect, .reusePanelReady = false, .allowWakeRelease = false});
+    if (!beginOperation(cancellation)) {
+        return failOperationSetup("detect cancellation", -ECANCELED, SetupGate::Held, true);
+    }
+    mContext->core()->setWorkMode(WorkMode::Detect);
+    return completeOperationSetup("detect", setupStart, std::move(cancellation));
+}
+
+ndk::ScopedAStatus OplusSessionBackend::enumerateEnrollments() {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: enumeration exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    mContext->beginOperationSetup();
+    std::vector<int32_t> ids;
+    const int ret = mContext->core()->enumerate(&ids);
+    mContext->endOperationSetup();
+    if (ret != 0) {
+        LOG(ERROR) << "OplusSessionBackend: enumeration failed: " << ret;
+        // This metadata client is not an ErrorConsumer. A transport status
+        // reaches its RemoteException handler without reporting a false list.
+        return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+    }
+    emit([ids = std::move(ids)](Callback& callback) {
+        return callback.onEnrollmentsEnumerated(ids);
+    });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::removeEnrollments(
+        const std::vector<int32_t>& enrollmentIds) {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: removal exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    if (std::any_of(enrollmentIds.begin(), enrollmentIds.end(),
+                    [](int32_t id) { return id <= 0; })) {
+        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+    }
+    mContext->beginOperationSetup();
+    std::vector<int32_t> before;
+    if (mContext->core()->enumerate(&before) != 0) {
+        mContext->endOperationSetup();
+        return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+    }
+    const std::set<int32_t> original(before.begin(), before.end());
+    const std::set<int32_t> requested(enrollmentIds.begin(), enrollmentIds.end());
+    auto expected = original;
+    for (int32_t id : requested) expected.erase(id);
+    for (int32_t id : requested) {
+        // Removing an already absent ID is idempotent; never use TA's special
+        // fingerId=0 command or mutate unrelated templates.
+        if (!original.contains(id)) continue;
+        const int ret =
+                mContext->core()->remove(static_cast<uint32_t>(mUserId), static_cast<uint32_t>(id));
+        if (ret != 0) {
+            LOG(ERROR) << "OplusSessionBackend: removal failed: " << ret;
+            std::vector<int32_t> after;
+            if (mContext->core()->enumerate(&after) != 0) {
+                mContext->hardwareUnavailable("removal left an uncertain template set");
+            }
+            const std::set<int32_t> remaining(after.begin(), after.end());
+            // Full state equality also catches collateral removals/additions.
+            if (remaining == expected) break;
+            if (remaining != original) {
+                // The framework removal client cannot consume typed partial
+                // success. Reconnect triggers its authoritative internal cleanup.
+                mContext->hardwareUnavailable("removal partially changed trusted templates");
+            }
+            mContext->endOperationSetup();
+            return ndk::ScopedAStatus::fromStatus(STATUS_FAILED_TRANSACTION);
+        }
+    }
+    mContext->endOperationSetup();
+    emit([enrollmentIds](Callback& callback) {
+        return callback.onEnrollmentsRemoved(enrollmentIds);
+    });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::getAuthenticatorId() {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: authenticator-ID query exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    mContext->beginOperationSetup();
+    uint64_t id = 0;
+    int ret = mContext->core()->getAuthenticatorId(&id);
+    if (ret != 0) ret = mContext->core()->getAuthenticatorId(&id);
+    mContext->endOperationSetup();
+    if (ret != 0) {
+        // Preserve legacy V1/V2 and prior OSS value-returning error behavior. This framework
+        // metadata client cannot consume onError and only logs a failed transaction;
+        // either would strand it. Zero here is compatibility behavior, not proof
+        // that the trusted database is empty.
+        LOG(ERROR) << "OplusSessionBackend: authenticator ID unavailable after retry: " << ret;
+        id = 0;
+    } else {
+        mAuthenticatorId = Utils::toAidlOpaqueId(id);
+    }
+    emit([id = Utils::toAidlOpaqueId(id)](Callback& callback) {
+        return callback.onAuthenticatorIdRetrieved(id);
+    });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::invalidateAuthenticatorId() {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: authenticator-ID refresh exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    // Preserve the vendor's acknowledgement of the current trusted ID. Refresh
+    // it so a fresh session does not echo an uninitialized or pre-enrollment
+    // cache. Stock Oplus services do the same instead of implementing the
+    // modern STRONG requirement to generate and persist a new random ID. This
+    // is deliberate drop-in compatibility, not independent ID rotation; no
+    // verified TA primitive is available for that, and inventing a host ID
+    // would disagree with TA-signed HATs.
+    mContext->beginOperationSetup();
+    uint64_t id = 0;
+    const int ret = mContext->core()->getAuthenticatorId(&id);
+    mContext->endOperationSetup();
+    if (ret == 0) {
+        // Authenticator IDs are opaque TA-generated 64-bit values. Preserve
+        // their bit pattern when crossing AIDL's signed int64 field.
+        mAuthenticatorId = Utils::toAidlOpaqueId(id);
+    } else {
+        LOG(WARNING) << "OplusSessionBackend: invalidation ID refresh failed: " << ret;
+    }
+    emit([id = mAuthenticatorId](Callback& callback) {
+        return callback.onAuthenticatorIdInvalidated(id);
+    });
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::resetLockout(const HardwareAuthToken& /*hat*/) {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: lockout reset exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    if (auto status = requireUsableIdle(); !status.isOk()) return status;
+    std::lock_guard notifyLock(mNotificationMutex);
+    // Retain stock's framework-triggered reset, also used by AOSP's legacy
+    // HIDL-to-AIDL adapter. Stock Oplus services accept this path without the
+    // modern STRONG HAT authenticity/freshness verification. The recovered TA
+    // protocol has no standalone verifier, so this preserves drop-in
+    // credential recovery but is not a claim of STRONG conformance. Do not
+    // replace it with the virtual HAL's test-only token check or make permanent
+    // lockout unresettable.
+    if (mLockout.clearFailedAttempts(LockoutTracker::ResetReason::FrameworkRequest)) {
+        emit([](Callback& callback) { return callback.onLockoutCleared(); });
+    } else {
+        emitError(Error::UNABLE_TO_PROCESS);
+    }
+    mLockoutTimerCond.notify_one();
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::close() {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: close exceeded 30 seconds");
+    std::lock_guard lock(mApiMutex);
+    std::unique_lock publicationLock(mCancelPublicationMutex);
+    if (mSealed) {
+        return ndk::ScopedAStatus::ok();
+    }
+    std::unique_lock notifyLock(mNotificationMutex);
+    mSealed = true;
+    const bool saving = mOperationPhase == OperationPhase::EnrollmentCommit;
+    finishOperation();
+    // Internal notifications hold the slot lock through local result handling. Let
+    // them observe the seal before we drain work or detach that slot.
+    notifyLock.unlock();
+    publicationLock.unlock();
+    if (!mInitialized) {
+        return ndk::ScopedAStatus::ok();
+    }
+    mLockoutTimerCond.notify_one();
+    if (mLockoutTimer.joinable()) mLockoutTimer.join();
+    // Closing seals delivery, but an admitted save still owns the command path.
+    if (saving) mContext->waitForWorkIdle();
+    // init() succeeded, so the context is there. The vendor posts the same
+    // cancel before it reports the session closed; without it a user switch can
+    // leave the next session's first command in a stale state.
+    abortTaOperation();
+    // Do not let the next session run while this one is still unwinding.
+    mContext->waitForWorkIdle();
+    mContext->notify()->attach(nullptr);
+    if (!mChallenges.empty()) {
+        const int revokeRet = mContext->core()->postEnroll();
+        if (revokeRet != 0) {
+            LOG(WARNING) << "OplusSessionBackend: could not close outstanding TA challenge state: "
+                         << revokeRet;
+            mContext->hardwareUnavailable("outstanding challenge could not be revoked");
+        }
+        mChallenges.clear();
+    }
+    mContext->releaseSession(this);
+    // No shared context mutations may follow publication: the callback can
+    // immediately create a replacement session for a different user.
+    emitClosingEvent();
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::dispatchTouch(bool down, int32_t pointerId) {
+    OperationWatchdog::Scope deadline(down ? "OplusSessionBackend: pointer down exceeded 30 seconds"
+                                           : "OplusSessionBackend: pointer up exceeded 30 seconds");
+    std::lock_guard lock(mCancelPublicationMutex);
+    if (auto status = requireUsable(); !status.isOk()) return status;
+    if (down) {
+        mContext->postTouchDown(TouchSource::Pointer, pointerId);
+    } else {
+        mContext->postTouchUp(TouchSource::Pointer, pointerId);
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::onUiReady() {
+    OperationWatchdog::Scope deadline("OplusSessionBackend: UI-ready handling exceeded 30 seconds");
+    std::lock_guard lock(mCancelPublicationMutex);
+    if (auto status = requireUsable(); !status.isOk()) return status;
+    // The framework reports that its overlay view is configured. Optical
+    // capture is gated on the panel driver's UI_READY event instead, which is
+    // the point where the pressed icon and HBM are actually scanning. Treating
+    // the framework callback as equivalent starts the first capture before the
+    // panel has settled.
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::onContextChanged(DisplayState display) {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: display context update exceeded 30 seconds");
+    std::lock_guard lock(mCancelPublicationMutex);
+    if (auto status = requireUsable(); !status.isOk()) return status;
+    // AOSP starts authentication while the display is dozing. If it reaches a
+    // state whose overlay/HBM is usable before the finger arrives, update the
+    // authentication reuse policy. Enrollment owns its prompt and keeps the
+    // readiness policy chosen when its operation started.
+    // UNKNOWN contributes no new display information; retain a known policy.
+    if (display != DisplayState::UNKNOWN) {
+        mContext->updateInputPolicy(authenticationPolicy(display));
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus OplusSessionBackend::setIgnoreDisplayTouches(bool shouldIgnore) {
+    OperationWatchdog::Scope deadline(
+            "OplusSessionBackend: touch policy update exceeded 30 seconds");
+    std::lock_guard lock(mCancelPublicationMutex);
+    if (auto status = requireUsable(); !status.isOk()) return status;
+    mContext->setIgnoreDisplayTouches(shouldIgnore);
+    return ndk::ScopedAStatus::ok();
+}
+
+}  // namespace fingerprint
+}  // namespace android
