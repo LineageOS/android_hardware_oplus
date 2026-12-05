@@ -1,54 +1,55 @@
 /*
  * Copyright (C) 2020 The Android Open Source Project
+ * Copyright (C) 2026 The LineageOS Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #pragma once
 
-#include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
-
-#include "FakeFingerprintEngine.h"
-#include "FakeFingerprintEngineRear.h"
-#include "FakeFingerprintEngineSide.h"
-#include "FakeFingerprintEngineUdfps.h"
-
+#include "OplusHardwareContext.h"
 #include "Session.h"
-#include "thread/WorkerThread.h"
 
-namespace aidl::android::hardware::biometrics::fingerprint {
+#include <aidl/android/hardware/biometrics/fingerprint/BnFingerprint.h>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <vector>
 
-class Fingerprint : public BnFingerprint {
+namespace android {
+namespace fingerprint {
+
+// Top-level AIDL service. Implements
+// android.hardware.biometrics.fingerprint.IFingerprint (v3), publishing one
+// context and creating its exclusive per-user session.
+class Fingerprint : public aidl::android::hardware::biometrics::fingerprint::BnFingerprint {
   public:
+    using SensorProps = aidl::android::hardware::biometrics::fingerprint::SensorProps;
+    using ISession = aidl::android::hardware::biometrics::fingerprint::ISession;
+    using ISessionCallback = aidl::android::hardware::biometrics::fingerprint::ISessionCallback;
+
     Fingerprint();
+    ~Fingerprint() override;
 
+    // Brings up the HAL. Returns 0 on success.
+    int init();
+
+    // IFingerprint (v3).
     ndk::ScopedAStatus getSensorProps(std::vector<SensorProps>* out) override;
-
     ndk::ScopedAStatus createSession(int32_t sensorId, int32_t userId,
-                                     const std::shared_ptr<ISessionCallback>& cb,
+                                     const std::shared_ptr<ISessionCallback>& callback,
                                      std::shared_ptr<ISession>* out) override;
-    binder_status_t dump(int fd, const char** args, uint32_t numArgs);
-    binder_status_t handleShellCommand(int in, int out, int err, const char** argv, uint32_t argc);
+    binder_status_t dump(int fd, const char** args, uint32_t numArgs) override;
 
   private:
-    void resetConfigToDefault();
-    void onHelp(int);
-    void onSimFingerDown();
+    void fillComponentInfo(SensorProps* props);
 
-    std::unique_ptr<FakeFingerprintEngine> mEngine;
-    WorkerThread mWorker;
+    std::unique_ptr<OplusHardwareContext> mContext;
+    const int32_t mSensorId;
     std::shared_ptr<Session> mSession;
-    FingerprintSensorType mSensorType;
+    bool mInitialized = false;
+    std::mutex mSessionMutex;
 };
 
-}  // namespace aidl::android::hardware::biometrics::fingerprint
+}  // namespace fingerprint
+}  // namespace android

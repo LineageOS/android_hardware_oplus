@@ -19,15 +19,32 @@ cc_binary {
     header_libs: ["libhardware_headers"],
 
     srcs: [
+        "AuthToken.cpp",
         "Fingerprint.cpp",
         "Session.cpp",
+        "CallbackDispatcher.cpp",
+        "Device.cpp",
+        "FingerprintCommon.cpp",
+        "FingerprintConfig.cpp",
+        "FingerprintNotify.cpp",
+        "FpCa.cpp",
+        "OplusHardwareContext.cpp",
+        "FingerprintEngine.cpp",
+        "LockoutTracker.cpp",
         "main.cpp",
+        "OplusSessionBackend.cpp",
+        "OplusOpticalEngine.cpp",
+        "OperationWatchdog.cpp",
+        "PerfTrace.cpp",
+        "QseeCa.cpp",
+        "Utils.cpp",
     ],
 
     shared_libs: [
         "android.hardware.biometrics.fingerprint-V3-ndk",
         "android.hardware.biometrics.common-V3-ndk",
         "android.hardware.keymaster-V4-ndk",
+        "libQSEEComAPI",
         "libbase",
         "libbinder_ndk",
         "libdmabufheap",
@@ -46,4 +63,9 @@ cc_binary {
     ],
 
     stl: "c++_shared",
+}
+
+cc_library_shared {
+    name: "libQSEEComAPI",
+    soc_specific: true,
 }
