@@ -29,6 +29,7 @@ persist.vendor.fingerprint.                    u:object_r:vendor_fingerprint_pro
 persist.vendor.side.fp.near.feature.support    u:object_r:vendor_fingerprint_prop:s0
 persist.vendor.silead_newalgo.                 u:object_r:vendor_fingerprint_prop:s0
 vendor.fingerprint.                            u:object_r:vendor_fingerprint_prop:s0
+ro.vendor.fingerprint.uff.table                 u:object_r:vendor_fingerprint_prop:s0 exact enum legacy modern
 vendor.oplus.fingerprint.                      u:object_r:vendor_fingerprint_prop:s0
 vendor.silead.                                 u:object_r:vendor_fingerprint_prop:s0
 
