@@ -14,6 +14,7 @@ cc_binary {
 
     init_rc: ["etc/android.hardware.biometrics.fingerprint-service.oplus.rc"],
     vintf_fragments: ["etc/android.hardware.biometrics.fingerprint-service.oplus.xml"],
+    required: ["OplusFingerprintAcquiredMessages"],
 
     local_include_dirs: ["include"],
     header_libs: ["libhardware_headers"],
