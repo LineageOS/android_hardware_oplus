@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string-array name="fingerprint_acquired_vendor" translatable="false">
+        <item></item>
+        <item>@*android:string/fingerprint_acquired_already_enrolled</item>
+        <item>@*android:string/fingerprint_acquired_try_adjusting</item>
+    </string-array>
+</resources>
