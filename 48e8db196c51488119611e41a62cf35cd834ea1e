@@ -16,6 +16,24 @@
       "message": "Is there a reason we have to have yet another haptics service? There are 2 on gerrit for this repo and awinic/richtap work in the qcom vibrator repo. can unify the efforts?",
       "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "caee6c64_afe5cbf0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-06T22:15:15Z",
+      "side": 1,
+      "message": "We could but each one tries to do a separate thing. Ny changes - provide richtap node to 3rd party apps on supported hardware, this change kickstarts livetap (afaik only most pricey oplus phones have livetap, most targets work via libaacvibra on stock) wich is supported only on oplus devices with custom aac actuator, and chandu change to qcom service is to play qcom engive via richtap path.. Best possible outcome for this IMHO is alligning my work with chandu\u0027s one into qcom service with optional libaacvibrator plug-in, and later if someone wants - livetap as a variant on top of it. Both livetap (libsivibrator) and richtap (libaacvibrator) do same thing with hardware, same IOCTL but diffrent proprietary conversions inside. We can just stream converted effect ourselves, and also plug in any additional resources like extended apps support separately. Also please take a look at my changes if you intrested in this topc",
+      "parentUuid": "b597e0ec_581de7fb",
+      "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
