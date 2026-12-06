@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b597e0ec_581de7fb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 19979
+      },
+      "writtenOn": "2026-12-06T08:53:08Z",
+      "side": 1,
+      "message": "Is there a reason we have to have yet another haptics service? There are 2 on gerrit for this repo and awinic/richtap work in the qcom vibrator repo. can unify the efforts?",
+      "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
