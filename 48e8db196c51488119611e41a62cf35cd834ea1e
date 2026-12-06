@@ -34,6 +34,24 @@
       "parentUuid": "b597e0ec_581de7fb",
       "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "026084f0_05b91544",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 19979
+      },
+      "writtenOn": "2026-12-06T22:26:18Z",
+      "side": 1,
+      "message": "I would not be interested in using the richtap interface. We shouldn\u0027t be touching the system to make use of those effects",
+      "parentUuid": "caee6c64_afe5cbf0",
+      "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
