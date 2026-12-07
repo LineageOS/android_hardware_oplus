@@ -37,6 +37,7 @@
 #include <log/log.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <map>
 #include <thread>
 
 #include "include/Vibrator.h"
@@ -73,6 +74,28 @@ namespace vibrator {
 #define test_bit(bit, array) ((array)[(bit) / 8] & (1 << ((bit) % 8)))
 
 #define LED_DEVICE "/sys/class/leds/vibrator"
+
+#define COMPOSE_DELAY_MAX_MS 1000
+#define COMPOSE_SIZE_MAX 256
+
+#ifdef USE_EFFECT_STREAM
+/* OEM effect streams played for each composition primitive */
+static const std::map<CompositePrimitive, int> kPrimitiveEffects = {
+        {CompositePrimitive::CLICK, 0},      {CompositePrimitive::THUD, 3},
+        {CompositePrimitive::SPIN, 11},      {CompositePrimitive::LIGHT_TICK, 7},
+        {CompositePrimitive::LOW_TICK, 1},
+};
+
+static const struct effect_stream* getPrimitiveStream(CompositePrimitive primitive) {
+    auto entry = kPrimitiveEffects.find(primitive);
+    if (entry == kPrimitiveEffects.end()) return NULL;
+
+    const struct effect_stream* stream = get_effect_stream(entry->second);
+    if (stream == NULL || stream->play_rate_hz == 0) return NULL;
+
+    return stream;
+}
+#endif
 
 InputFFDevice::InputFFDevice() {
     DIR* dp;
@@ -326,6 +349,18 @@ int InputFFDevice::playEffect(int effectId, EffectStrength es, long* playLengthM
     return play(effectId, INVALID_VALUE, playLengthMs);
 }
 
+int InputFFDevice::playPrimitive(int effectId, float scale, long* playLengthMs) {
+    int16_t magnitude = mCurrMagnitude;
+    int ret;
+
+    /* The kernel scales the stream's vmax with the magnitude when uploading it */
+    mCurrMagnitude = LIGHT_MAGNITUDE + scale * (STRONG_MAGNITUDE - LIGHT_MAGNITUDE);
+    ret = play(effectId, INVALID_VALUE, playLengthMs);
+    mCurrMagnitude = magnitude;
+
+    return ret;
+}
+
 LedVibratorDevice::LedVibratorDevice() {
     char devicename[PATH_MAX];
     int fd;
@@ -424,15 +459,33 @@ ndk::ScopedAStatus Vibrator::getCapabilities(int32_t* _aidl_return) {
     if (ff.mSupportGain) *_aidl_return |= IVibrator::CAP_AMPLITUDE_CONTROL;
     if (ff.mSupportEffects) *_aidl_return |= IVibrator::CAP_PERFORM_CALLBACK;
     if (ff.mSupportExternalControl) *_aidl_return |= IVibrator::CAP_EXTERNAL_CONTROL;
+#ifdef USE_EFFECT_STREAM
+    if (ff.mSupportEffects) *_aidl_return |= IVibrator::CAP_COMPOSE_EFFECTS;
+#endif
 
     ALOGD("QTI Vibrator reporting capabilities: %d", *_aidl_return);
     return ndk::ScopedAStatus::ok();
+}
+
+Vibrator::~Vibrator() {
+    stopComposition();
+}
+
+void Vibrator::stopComposition() {
+    {
+        std::lock_guard<std::mutex> lock(mComposeMutex);
+        mComposeCancelled = true;
+    }
+    mComposeCv.notify_all();
+
+    if (mComposeThread.joinable()) mComposeThread.join();
 }
 
 ndk::ScopedAStatus Vibrator::off() {
     int ret;
 
     ALOGD("QTI Vibrator off");
+    stopComposition();
     if (ledVib.mDetected)
         ret = ledVib.off();
     else
@@ -447,6 +500,7 @@ ndk::ScopedAStatus Vibrator::on(int32_t timeoutMs,
     int ret;
 
     ALOGD("Vibrator on for timeoutMs: %d", timeoutMs);
+    stopComposition();
     if (ledVib.mDetected)
         ret = ledVib.on(timeoutMs);
     else
@@ -475,6 +529,7 @@ ndk::ScopedAStatus Vibrator::perform(Effect effect, EffectStrength es,
     int ret;
 
     ALOGD("Vibrator perform effect %d", effect);
+    stopComposition();
 
     if (ledVib.mDetected) {
         switch (effect) {
@@ -595,27 +650,115 @@ ndk::ScopedAStatus Vibrator::setExternalControl(bool enabled) {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Vibrator::getCompositionDelayMax(int32_t* maxDelayMs __unused) {
+ndk::ScopedAStatus Vibrator::getCompositionDelayMax(int32_t* maxDelayMs) {
+#ifdef USE_EFFECT_STREAM
+    if (!ledVib.mDetected && ff.mSupportEffects) {
+        *maxDelayMs = COMPOSE_DELAY_MAX_MS;
+        return ndk::ScopedAStatus::ok();
+    }
+#endif
+    (void)maxDelayMs;
     return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
 }
 
-ndk::ScopedAStatus Vibrator::getCompositionSizeMax(int32_t* maxSize __unused) {
+ndk::ScopedAStatus Vibrator::getCompositionSizeMax(int32_t* maxSize) {
+#ifdef USE_EFFECT_STREAM
+    if (!ledVib.mDetected && ff.mSupportEffects) {
+        *maxSize = COMPOSE_SIZE_MAX;
+        return ndk::ScopedAStatus::ok();
+    }
+#endif
+    (void)maxSize;
     return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
 }
 
-ndk::ScopedAStatus Vibrator::getSupportedPrimitives(
-        std::vector<CompositePrimitive>* supported __unused) {
+ndk::ScopedAStatus Vibrator::getSupportedPrimitives(std::vector<CompositePrimitive>* supported) {
+#ifdef USE_EFFECT_STREAM
+    if (!ledVib.mDetected && ff.mSupportEffects) {
+        *supported = {CompositePrimitive::NOOP};
+        for (auto&& [primitive, effectId] : kPrimitiveEffects) {
+            if (getPrimitiveStream(primitive) != NULL) supported->push_back(primitive);
+        }
+        return ndk::ScopedAStatus::ok();
+    }
+#endif
+    (void)supported;
     return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
 }
 
-ndk::ScopedAStatus Vibrator::getPrimitiveDuration(CompositePrimitive primitive __unused,
-                                                  int32_t* durationMs __unused) {
+ndk::ScopedAStatus Vibrator::getPrimitiveDuration(CompositePrimitive primitive,
+                                                  int32_t* durationMs) {
+#ifdef USE_EFFECT_STREAM
+    if (!ledVib.mDetected && ff.mSupportEffects) {
+        if (primitive == CompositePrimitive::NOOP) {
+            *durationMs = 0;
+            return ndk::ScopedAStatus::ok();
+        }
+
+        const struct effect_stream* stream = getPrimitiveStream(primitive);
+        if (stream == NULL)
+            return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
+
+        *durationMs = ((stream->length * 1000) / stream->play_rate_hz) + 1;
+        return ndk::ScopedAStatus::ok();
+    }
+#endif
+    (void)primitive;
+    (void)durationMs;
     return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
 }
 
-ndk::ScopedAStatus Vibrator::compose(const std::vector<CompositeEffect>& composite __unused,
-                                     const std::shared_ptr<IVibratorCallback>& callback __unused) {
+ndk::ScopedAStatus Vibrator::compose(const std::vector<CompositeEffect>& composite,
+                                     const std::shared_ptr<IVibratorCallback>& callback) {
+#ifdef USE_EFFECT_STREAM
+    if (ledVib.mDetected || !ff.mSupportEffects)
+        return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
+
+    if (composite.empty() || composite.size() > COMPOSE_SIZE_MAX)
+        return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_ILLEGAL_ARGUMENT));
+
+    for (auto&& e : composite) {
+        if (e.delayMs < 0 || e.delayMs > COMPOSE_DELAY_MAX_MS || e.scale < 0.0f || e.scale > 1.0f)
+            return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_ILLEGAL_ARGUMENT));
+        if (e.primitive != CompositePrimitive::NOOP && getPrimitiveStream(e.primitive) == NULL)
+            return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
+    }
+
+    ALOGD("Vibrator compose %zu primitives", composite.size());
+    stopComposition();
+    mComposeCancelled = false;
+
+    mComposeThread = std::thread([this, composite, callback] {
+        /* Returns true if the composition got cancelled while waiting */
+        auto wait = [this](long ms) {
+            std::unique_lock<std::mutex> lock(mComposeMutex);
+            return mComposeCv.wait_for(lock, std::chrono::milliseconds(ms),
+                                       [this] { return mComposeCancelled; });
+        };
+
+        for (auto&& e : composite) {
+            if (e.delayMs > 0 && wait(e.delayMs)) return;
+            if (e.primitive == CompositePrimitive::NOOP) continue;
+
+            long playLengthMs = 0;
+            if (ff.playPrimitive(kPrimitiveEffects.at(e.primitive), e.scale, &playLengthMs) != 0) {
+                ALOGE("Failed to play primitive %d", static_cast<int>(e.primitive));
+                break;
+            }
+            if (wait(playLengthMs)) return;
+        }
+
+        if (callback != nullptr && !callback->onComplete().isOk()) {
+            ALOGE("Failed to call onComplete");
+        }
+    });
+
+    return ndk::ScopedAStatus::ok();
+#else
+    (void)composite;
+    (void)callback;
     return ndk::ScopedAStatus(AStatus_fromExceptionCode(EX_UNSUPPORTED_OPERATION));
+#endif
 }
 
 ndk::ScopedAStatus Vibrator::getSupportedAlwaysOnEffects(
