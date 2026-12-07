@@ -88,6 +88,24 @@
       "parentUuid": "c5686ffa_24ef1b5b",
       "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4221dd9a_f1744f01",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 9
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-07T09:58:22Z",
+      "side": 1,
+      "message": "I would like to explore a smaller design that keeps the RichTap implementation outside frameworks/base and uses the existing vibrator HAL.\n\nThe feature I want to preserve is app-supplied custom haptics through existing RichTap SDKs. A device-owned compatibility library could provide the Java APIs those apps expect, while the HAL handles HE parsing/conversion and playback through an optional AAC backend.\n\nOne possible transport is AOSP’s existing VendorEffect path. The framework changes would then be limited to delegated decoding of legacy requests and a narrowly scoped, device-selected authorization mechanism, since ordinary apps cannot hold VIBRATE_VENDOR_EFFECTS. The normal vibration policy and scheduling would remain in use, with no RichTap-specific JNI or native dependency added to the framework.\n\nWould you consider that smaller integration acceptable in principle, or is the objection to adding any platform entry point for legacy RichTap apps? I would prefer to agree on that boundary before reworking the implementation.",
+      "parentUuid": "e5982c9e_d8380641",
+      "revId": "48e8db196c51488119611e41a62cf35cd834ea1e",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
