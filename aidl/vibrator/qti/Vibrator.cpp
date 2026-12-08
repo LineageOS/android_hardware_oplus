@@ -37,8 +37,11 @@
 #include <log/log.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <cmath>
+#include <fstream>
 #include <map>
 #include <thread>
+#include <vector>
 
 #include "include/Vibrator.h"
 #ifdef USE_EFFECT_STREAM
@@ -79,18 +82,88 @@ namespace vibrator {
 #define COMPOSE_SIZE_MAX 256
 
 #ifdef USE_EFFECT_STREAM
+#define RAMP_EFFECT_BASE 0x1000
+
 /* OEM effect streams played for each composition primitive */
 static const std::map<CompositePrimitive, int> kPrimitiveEffects = {
-        {CompositePrimitive::CLICK, 0},    {CompositePrimitive::THUD, 3},
-        {CompositePrimitive::SPIN, 11},    {CompositePrimitive::LIGHT_TICK, 7},
+        {CompositePrimitive::CLICK, 0},
+        {CompositePrimitive::THUD, 3},
+        {CompositePrimitive::SPIN, 11},
+        {CompositePrimitive::LIGHT_TICK, 7},
         {CompositePrimitive::LOW_TICK, 1},
+        {CompositePrimitive::QUICK_RISE, RAMP_EFFECT_BASE + 0},
+        {CompositePrimitive::SLOW_RISE, RAMP_EFFECT_BASE + 1},
+        {CompositePrimitive::QUICK_FALL, RAMP_EFFECT_BASE + 2},
 };
+
+#define RAMP_RATE_HZ 24000
+#define LRA_PERIOD_PATH "/sys/class/qcom-haptics/t_lra_us"
+/* The FIFO full scale overdrives the LRA, stock sustained streams peak around this */
+#define RAMP_PEAK 40
+
+/* Ramps aren't provided by the OEM streams, so synthesize them at the LRA frequency */
+class RampStream {
+  public:
+    RampStream(uint32_t effectId, uint32_t durationMs, bool rising, float carrierHz) {
+        uint32_t length = durationMs * RAMP_RATE_HZ / 1000;
+
+        mData.resize(length);
+        for (uint32_t i = 0; i < length; i++) {
+            float t = static_cast<float>(i) / length;
+            float envelope = rising ? t : 1.0f - t;
+            float carrier = std::sin(2.0f * M_PI * carrierHz * i / RAMP_RATE_HZ);
+            mData[i] = static_cast<int8_t>(std::lround(RAMP_PEAK * envelope * carrier));
+        }
+
+        mStream.effect_id = effectId;
+        mStream.length = length;
+        mStream.play_rate_hz = RAMP_RATE_HZ;
+        mStream.data = mData.data();
+    }
+
+    const struct effect_stream* stream() const { return &mStream; }
+
+  private:
+    std::vector<int8_t> mData;
+    struct effect_stream mStream;
+};
+
+static std::vector<RampStream> createRamps() {
+    std::vector<RampStream> ramps;
+    std::ifstream file(LRA_PERIOD_PATH);
+    uint32_t periodUs = 0;
+
+    if (!(file >> periodUs) || periodUs == 0) {
+        ALOGW("Failed to read LRA period from %s, ramps are unsupported", LRA_PERIOD_PATH);
+        return ramps;
+    }
+
+    float carrierHz = 1000000.0f / periodUs;
+    ramps.emplace_back(RAMP_EFFECT_BASE + 0, 150, true, carrierHz);
+    ramps.emplace_back(RAMP_EFFECT_BASE + 1, 500, true, carrierHz);
+    ramps.emplace_back(RAMP_EFFECT_BASE + 2, 80, false, carrierHz);
+
+    return ramps;
+}
+
+static const struct effect_stream* getStream(int effectId) {
+    static const std::vector<RampStream> kRamps = createRamps();
+
+    if (effectId >= RAMP_EFFECT_BASE) {
+        for (auto&& ramp : kRamps) {
+            if (ramp.stream()->effect_id == static_cast<uint32_t>(effectId)) return ramp.stream();
+        }
+        return NULL;
+    }
+
+    return get_effect_stream(effectId);
+}
 
 static const struct effect_stream* getPrimitiveStream(CompositePrimitive primitive) {
     auto entry = kPrimitiveEffects.find(primitive);
     if (entry == kPrimitiveEffects.end()) return NULL;
 
-    const struct effect_stream* stream = get_effect_stream(entry->second);
+    const struct effect_stream* stream = getStream(entry->second);
     if (stream == NULL || stream->play_rate_hz == 0) return NULL;
 
     return stream;
@@ -243,7 +316,7 @@ int InputFFDevice::play(int effectId, uint32_t timeoutMs, long* playLengthMs) {
             effect.u.periodic.custom_data = data;
             effect.u.periodic.custom_len = sizeof(int16_t) * CUSTOM_DATA_LEN;
 #ifdef USE_EFFECT_STREAM
-            stream = get_effect_stream(effectId);
+            stream = getStream(effectId);
             if (stream != NULL) {
                 effect.u.periodic.custom_data = (int16_t*)stream;
                 effect.u.periodic.custom_len = sizeof(*stream);
