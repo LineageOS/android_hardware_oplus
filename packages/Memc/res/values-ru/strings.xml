@@ -4,6 +4,7 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
+    <string name="memc_title">Улучшение плавности видео</string>
     <string name="memc_summary">Технология интерполяции видеокадров на основе MEMC делает анимацию более плавной.</string>
     <string name="memc_supported_apps">Поддерживаемые приложения</string>
     <string name="memc_effect">Эффект оптимизации</string>
@@ -11,5 +12,7 @@
     <string name="memc_effect_120">Ускорение до 120 кадров/с</string>
     <string name="memc_effect_120_summary">Более плавное отображение, но более высокое энергопотребление</string>
     <string name="memc_apps_empty">Здесь отображаются приложения, в которых, при воспроизведении видео, активирована функция улучшения движения.</string>
+    <string name="memc_starting">Включение функции сглаживания Motion Graphics</string>
+    <string name="memc_starting_120">Включение функции сглаживания Hyper Motion</string>
     <string name="memc_footer">Работает при воспроизведении видео в полноэкранном режиме в альбомной ориентации. Это приведет к увеличению расхода заряда аккумулятора.</string>
 </resources>
