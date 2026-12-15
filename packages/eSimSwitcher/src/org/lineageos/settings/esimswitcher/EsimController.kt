@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.IBinder
+import android.os.Parcel
 import android.os.ServiceManager
 import android.os.SystemProperties
 import android.se.omapi.SEService
@@ -121,12 +123,10 @@ class EsimController(context: Context) {
                 return
             }
 
-            val slotMapping = if (hasSN220Chipset) getSwitchableSlotMapping() else null
-            if (slotMapping == null) oplusEsimService?.setUimPower(0)
-
             if (hasSN220Chipset) {
-                specialSetEsimGpio(state, slotMapping, complete)
+                specialSetEsimGpio(state, getSwitchableSlotMapping(), complete)
             } else {
+                oplusEsimService?.setUimPower(0)
                 updateModemFeature(state)
                 oplusEsimService?.setEsimGpio(state)
                 oplusEsimService?.setUimPower(1)
@@ -167,12 +167,6 @@ class EsimController(context: Context) {
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to switch eSIM state", e)
             } finally {
-                try {
-                    if (slotMapping == null) oplusEsimService?.setUimPower(1)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to restore UIM power", e)
-                    success = false
-                }
                 try {
                     service?.shutdown()
                 } catch (e: Exception) {
@@ -486,7 +480,10 @@ class EsimController(context: Context) {
     }
 
     private fun updateSimType(state: Int, slotMapping: List<UiccSlotMapping>?) {
-        if (slotMapping == null) return
+        if (slotMapping == null) {
+            setQtiSimType(state)
+            return
+        }
         try {
             val slot =
                 context.resources
@@ -509,6 +506,33 @@ class EsimController(context: Context) {
             context.getSystemService(TelephonyManager::class.java).setSimSlotMapping(updated)
         } catch (e: RuntimeException) {
             throw IllegalStateException("Failed to update eSIM slot type", e)
+        }
+    }
+
+    // Modems that don't advertise SIM type switching only rescan the eSIM slot after this.
+    private fun setQtiSimType(state: Int) {
+        val radioConfig = ServiceManager.checkService(QTI_RADIO_CONFIG_SERVICE)
+        if (radioConfig == null) {
+            Log.w(TAG, "QTI radio config service is unavailable")
+            return
+        }
+        val slot =
+            context.resources
+                .getIntArray(com.android.internal.R.array.non_removable_euicc_slots)
+                .single()
+        val types =
+            IntArray(context.getSystemService(TelephonyManager::class.java).supportedModemCount) {
+                if (state == 1 && it == slot) QTI_SIM_TYPE_ESIM else QTI_SIM_TYPE_PHYSICAL
+            }
+        val data = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(QTI_RADIO_CONFIG_DESCRIPTOR)
+            data.writeInt(modemRequestSerial.incrementAndGet())
+            data.writeIntArray(types)
+            radioConfig.transact(QTI_TRANSACTION_SET_SIM_TYPE, data, null, IBinder.FLAG_ONEWAY)
+            Log.i(TAG, "Submitted QTI SIM types: ${types.contentToString()}")
+        } finally {
+            data.recycle()
         }
     }
 
@@ -544,5 +568,12 @@ class EsimController(context: Context) {
         private val modemRequestSerial = AtomicInteger(0x45530000)
 
         private const val NFC_CONFIG_FILE_NAME_PROP = "persist.vendor.nfc.config_file_name"
+
+        private const val QTI_RADIO_CONFIG_DESCRIPTOR =
+            "vendor.qti.hardware.radio.qtiradioconfig.IQtiRadioConfig"
+        private const val QTI_RADIO_CONFIG_SERVICE = "$QTI_RADIO_CONFIG_DESCRIPTOR/default"
+        private const val QTI_TRANSACTION_SET_SIM_TYPE = IBinder.FIRST_CALL_TRANSACTION + 4
+        private const val QTI_SIM_TYPE_PHYSICAL = 1
+        private const val QTI_SIM_TYPE_ESIM = 4
     }
 }
