@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">שיפור תנועה בוידאו</string>
+    <string name="memc_summary">טכנולוגיית אינטרפולציית פריימים בוידאו מבוססת MEMC הופכת את האנימציה לחלקה יותר.</string>
+    <string name="memc_supported_apps">אפליקציות נתמכות</string>
+    <string name="memc_effect">אפקט אופטימיזציה</string>
+    <string name="memc_effect_60">הגברה ל-60 FPS</string>
+    <string name="memc_effect_120">הגברה ל-120 FPS</string>
+    <string name="memc_effect_120_summary">תצוגה חלקה יותר, אבל צריכת חשמל גבוהה יותר</string>
+    <string name="memc_apps_empty">אפליקציות יופיעו כאן לאחר ששיפור התנועה בסרטונים יופעל בזמן צפייה בסרטון בהן.</string>
+    <string name="memc_starting">מתבצעת הפעלה של החלקת גרפיקת התנועה</string>
+    <string name="memc_starting_120">מתבצעת הפעלה של החלקת תנועה מוגברת</string>
+    <string name="memc_footer">פועל בזמן צפייה בסרטונים במסך מלא לרוחב. צריכת הסוללה תגדל.</string>
+</resources>
