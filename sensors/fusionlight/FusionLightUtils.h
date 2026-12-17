@@ -100,7 +100,10 @@ std::vector<ViewCalibration> LoadViewCalibration(const FusionConfig& config);
 template <typename Interface>
 std::shared_ptr<Interface> GetService() {
     const std::string instance = std::string(Interface::descriptor) + "/default";
-    ndk::SpAIBinder binder(AServiceManager_checkService(instance.c_str()));
+    if (!AServiceManager_isDeclared(instance.c_str())) {
+        return nullptr;
+    }
+    ndk::SpAIBinder binder(AServiceManager_waitForService(instance.c_str()));
     return binder.get() == nullptr ? nullptr : Interface::fromBinder(binder);
 }
 
