@@ -104,6 +104,18 @@ std::shared_ptr<Interface> GetService() {
     return binder.get() == nullptr ? nullptr : Interface::fromBinder(binder);
 }
 
+// For lazy HALs, which exit when they have no clients and are only
+// started again by servicemanager on request.
+template <typename Interface>
+std::shared_ptr<Interface> WaitForDeclaredService() {
+    const std::string instance = std::string(Interface::descriptor) + "/default";
+    if (!AServiceManager_isDeclared(instance.c_str())) {
+        return nullptr;
+    }
+    ndk::SpAIBinder binder(AServiceManager_waitForService(instance.c_str()));
+    return binder.get() == nullptr ? nullptr : Interface::fromBinder(binder);
+}
+
 }  // namespace fusionlight
 }  // namespace implementation
 }  // namespace subhal
