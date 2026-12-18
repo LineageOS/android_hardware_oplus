@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e99aec58_40a2860f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38356
+      },
+      "writtenOn": "2026-12-18T14:10:25Z",
+      "side": 1,
+      "message": "Found this while chasing an auto brightness loop in dim light on macan (OnePlus 15R). FusionLight often ended up with unit calibration, since the sensor feature HAL had already exited when it initialized. With this change, calibration loads on boot and after restarting the sensors HAL, and the loop is gone.",
+      "revId": "eabb6656d94f803e9f56cd2d24f4ce23571170b0",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
