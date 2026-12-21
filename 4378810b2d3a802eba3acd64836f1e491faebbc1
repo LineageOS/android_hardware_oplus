@@ -3,6 +3,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "2a947eb5_829a55dd",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 19979
+      },
+      "writtenOn": "2026-12-21T21:48:57Z",
+      "side": 1,
+      "message": "This should be the author of the change",
+      "revId": "4378810b2d3a802eba3acd64836f1e491faebbc1",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d82bd3f8_cde0c4cd",
         "filename": "/PATCHSET_LEVEL",
         "patchSetId": 3
