@@ -16,6 +16,24 @@
       "message": "It\u0027s marked as `translatable\u003d\"false\"`, why do you need to override every language?",
       "revId": "c60e01841b9925b2a01119264614d033ac5ab6c0",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a13818a6_41b505bb",
+        "filename": "aidl/fingerprint/overlay/OplusFingerprintAcquiredMessages/res/values/arrays.xml",
+        "patchSetId": 6
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 19979
+      },
+      "writtenOn": "2026-12-21T20:29:09Z",
+      "side": 1,
+      "message": "Assisted-by: LLM \u003c- Might have something to do with it.",
+      "parentUuid": "5f39c3d0_7547c0b5",
+      "revId": "c60e01841b9925b2a01119264614d033ac5ab6c0",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
