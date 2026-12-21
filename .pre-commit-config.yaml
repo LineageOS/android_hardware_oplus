@@ -24,3 +24,7 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+  - repo: https://github.com/LineageOS/scripts
+    rev: ea2b65528d36900b4d9b84c82deab40245084b2a
+    hooks:
+      - id: sepolicy-contexts-format
