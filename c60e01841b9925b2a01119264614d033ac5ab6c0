@@ -52,6 +52,24 @@
       "parentUuid": "a13818a6_41b505bb",
       "revId": "c60e01841b9925b2a01119264614d033ac5ab6c0",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e211eb5d_6e1bcc75",
+        "filename": "aidl/fingerprint/overlay/OplusFingerprintAcquiredMessages/res/values/arrays.xml",
+        "patchSetId": 6
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-12-21T21:16:05Z",
+      "side": 1,
+      "message": "Ok, makes sense, please remove the translatable\u003dfalse attribute then",
+      "parentUuid": "d78eb0dd_5568dcaf",
+      "revId": "c60e01841b9925b2a01119264614d033ac5ab6c0",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
