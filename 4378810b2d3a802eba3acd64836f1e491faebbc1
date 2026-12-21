@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d82bd3f8_cde0c4cd",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 24442
+      },
+      "writtenOn": "2026-12-21T20:04:36Z",
+      "side": 1,
+      "message": "Isn\u0027t that just https://github.com/NullDebris/android_device_nothing_asteroids/commit/53ee5b0e840fa61da625d26ff8e32f34c2411c86 with https://github.com/NullDebris/android_device_nothing_asteroids/commit/9420034622952aff1b828100907e152c1e2cd207 ?",
+      "revId": "4378810b2d3a802eba3acd64836f1e491faebbc1",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
