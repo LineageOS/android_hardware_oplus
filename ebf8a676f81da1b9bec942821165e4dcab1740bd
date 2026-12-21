@@ -34,6 +34,24 @@
       "parentUuid": "aab6a19c_c78fe57f",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "218dda57_14701929",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 24442
+      },
+      "writtenOn": "2026-12-21T21:21:58Z",
+      "side": 1,
+      "message": "Blobs from old moto (Took from eqs, tested on vitamin without needing to remap the effect ID) doesn\u0027t have this behavior.\n\nUnless when you say V4 you are referring to something else beside the vibrator AIDL version ?",
+      "parentUuid": "372d0bf0_090b8f8c",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
