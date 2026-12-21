@@ -16,6 +16,24 @@
       "message": "Nothing to do with legacy, some richtap blobs simply use different IDs.\n\nRef: https://github.com/LineageOS/android_device_nothing_Tetris/commit/a429e7cd3b2d56088f710cc8ce4d246acea2a781 and https://review.lineageos.org/c/LineageOS/android_hardware_oplus/+/430139",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "372d0bf0_090b8f8c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-21T20:58:12Z",
+      "side": 1,
+      "message": "They are legacy, I did check. The binary and a config file both have internal version that gets logged on start. Every V4 and older config and binary I checked does NOT accept AOSP ID\u0027s. V5 and newer accept both, AOSP ID\u0027s and shifted offsets. We can in theory just make them offseted unconditionally (new blobs still work, checked on salami and bale blobs), but I thought that is less desirable than soong-gated change?",
+      "parentUuid": "aab6a19c_c78fe57f",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
