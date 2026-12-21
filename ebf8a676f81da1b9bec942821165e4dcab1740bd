@@ -52,6 +52,24 @@
       "parentUuid": "372d0bf0_090b8f8c",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6114d38c_0c275198",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-21T21:36:16Z",
+      "side": 1,
+      "message": "Most clear distinction is aac_richtap.config version header. when it \u003c\u003d 4 it rejects AOSP Id\u0027s, when it is \u003e\u003d 5 it accepts. The blob version string is wierder (if I not forgot, senna\u0027s reports 1.2.8.[hash], but it has a check for header and throws error \u0027config version doesn\u0027t match!!\u0027 if it !\u003d4, so that is what I referring to. However I referring to oplus ones specifically, didn\u0027t tested moto ones. Since blob and config are linked I don\u0027t wanna kang from other device (there is some device-specific tuning in each, and it DIFFERS per-model), since I don\u0027t sure how V5+ blob gonna behave with out V4 config, even though I tested, kanging both (config+blob) from other device works fine enough, native config feels a lot better, it felt worse than qcom haptic on that one. Only original blob and config indeed feel better than plain qcom /dev/input. Didn\u0027t investigated further",
+      "parentUuid": "218dda57_14701929",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
