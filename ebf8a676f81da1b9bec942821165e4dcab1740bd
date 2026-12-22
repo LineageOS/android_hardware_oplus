@@ -142,6 +142,24 @@
       "parentUuid": "69595b82_143c0e2f",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fcb698f0_4a9d17e0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-22T08:07:41Z",
+      "side": 1,
+      "message": "Also I did specify the depency on this change from devicetree too:\nhttps://github.com/LineageOS/android_device_realme_senna/commit/d95762f0f726374a4690df101ecb909cd820c482",
+      "parentUuid": "011130e0_e6e38367",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
