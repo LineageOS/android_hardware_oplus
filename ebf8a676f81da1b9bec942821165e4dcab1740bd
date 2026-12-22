@@ -124,6 +124,24 @@
       "parentUuid": "d152fea4_4b8a9a27",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "011130e0_e6e38367",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-22T07:44:26Z",
+      "side": 1,
+      "message": "It should, but that is question to Nolen who already forked devices and common with all the commits. I thought it would remain at sm8550/salami tip and all bringup commits would be uploaded onto gerrit for rewiew...\nAnyway it is currently live in both devices. Is force pushing/git reset HEAD~x allowed for such occasions or I should treat that hisory as frozen now?",
+      "parentUuid": "69595b82_143c0e2f",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
