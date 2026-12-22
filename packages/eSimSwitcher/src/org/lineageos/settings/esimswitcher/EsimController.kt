@@ -121,11 +121,30 @@ class EsimController(context: Context) {
                 return
             }
 
-            val slotMapping = if (hasSN220Chipset) getSwitchableSlotMapping() else null
+            val slotMapping = getSwitchableSlotMapping()
             if (slotMapping == null) oplusEsimService?.setUimPower(0)
 
             if (hasSN220Chipset) {
                 specialSetEsimGpio(state, slotMapping, complete)
+            } else if (slotMapping != null) {
+                // The modem only rescans the slot when its SIM type changes,
+                // and power cycling the UIM leaves it absent until reboot.
+                Dispatchers.IO.asExecutor().execute {
+                    var success = false
+                    try {
+                        updateModemFeature(state)
+                        oplusEsimService?.setEsimGpio(state)
+                        updateSimType(state, slotMapping)
+                        // The modem rescans the slot again a few seconds
+                        // later. Switching back before that leaves the
+                        // eSIM absent until reboot.
+                        Thread.sleep(SIM_TYPE_SETTLE_MS)
+                        success = currentGpioState() == state
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to switch eSIM state", e)
+                    }
+                    complete(success)
+                }
             } else {
                 updateModemFeature(state)
                 oplusEsimService?.setEsimGpio(state)
@@ -541,5 +560,7 @@ class EsimController(context: Context) {
         private val modemRequestSerial = AtomicInteger(0x45530000)
 
         private const val NFC_CONFIG_FILE_NAME_PROP = "persist.vendor.nfc.config_file_name"
+
+        private const val SIM_TYPE_SETTLE_MS = 5000L
     }
 }
