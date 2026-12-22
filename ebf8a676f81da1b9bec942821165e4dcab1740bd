@@ -160,6 +160,24 @@
       "parentUuid": "011130e0_e6e38367",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e3b4b09b_80b138b2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2026-12-22T12:39:48Z",
+      "side": 1,
+      "message": "Discussed this is Nolen. He said that there isn\u0027t something I can do with already forked repository, so if soong flag were to change/not merge I would must introduce revert and fixup commit(s). In this perspective, before modifying anything here, could you please give your opinion on both soong flag name and on code #ifdef\u0027s please",
+      "parentUuid": "fcb698f0_4a9d17e0",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
