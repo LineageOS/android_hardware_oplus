@@ -206,12 +206,11 @@ class MemcService : Service() {
         }
 
     // Iris only interpolates video layers, so any media playback is enough.
-    private fun isFocusedActivityPlaying() =
-        playbackConfigs.any {
-            it.clientUid == focusedUid &&
-                it.playerState == AudioPlaybackConfiguration.PLAYER_STATE_STARTED &&
-                it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA
-        }
+    private fun isFocusedActivityPlaying() = playbackConfigs.any {
+        it.clientUid == focusedUid &&
+            it.playerState == AudioPlaybackConfiguration.PLAYER_STATE_STARTED &&
+            it.audioAttributes.usage == AudioAttributes.USAGE_MEDIA
+    }
 
     private fun update() {
         val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY)
