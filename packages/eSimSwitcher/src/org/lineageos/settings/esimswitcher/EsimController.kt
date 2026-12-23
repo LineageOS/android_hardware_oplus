@@ -278,10 +278,9 @@ class EsimController(context: Context) {
                 subscription.portIndex,
             )
         }
-        val mapping =
-            slotMapping.map {
-                UiccSlotMapping(it.portIndex, it.physicalSlotIndex, it.logicalSlotIndex)
-            }
+        val mapping = slotMapping.map {
+            UiccSlotMapping(it.portIndex, it.physicalSlotIndex, it.logicalSlotIndex)
+        }
         setSlotMapping(mapping)
     }
 
@@ -375,10 +374,9 @@ class EsimController(context: Context) {
         for ((slot, port) in ports) {
             if (mapping.any { it.physicalSlotIndex == slot && it.portIndex == port }) continue
             // Reuse this eUICC's logical slot before displacing a physical SIM.
-            val existing =
-                mapping.indexOfFirst {
-                    it.physicalSlotIndex == slot && (it.physicalSlotIndex to it.portIndex) !in ports
-                }
+            val existing = mapping.indexOfFirst {
+                it.physicalSlotIndex == slot && (it.physicalSlotIndex to it.portIndex) !in ports
+            }
             val index =
                 if (existing >= 0) existing
                 else mapping.indexOfFirst { (it.physicalSlotIndex to it.portIndex) !in ports }
@@ -495,17 +493,16 @@ class EsimController(context: Context) {
             val simType =
                 if (state == 1) TelephonyManager.SIM_TYPE_EMBEDDED
                 else TelephonyManager.SIM_TYPE_PHYSICAL
-            val updated =
-                slotMapping.map {
-                    if (it.physicalSlotIndex == slot) {
-                        UiccSlotMapping(
-                            it.portIndex,
-                            it.physicalSlotIndex,
-                            it.logicalSlotIndex,
-                            simType,
-                        )
-                    } else it
-                }
+            val updated = slotMapping.map {
+                if (it.physicalSlotIndex == slot) {
+                    UiccSlotMapping(
+                        it.portIndex,
+                        it.physicalSlotIndex,
+                        it.logicalSlotIndex,
+                        simType,
+                    )
+                } else it
+            }
             context.getSystemService(TelephonyManager::class.java).setSimSlotMapping(updated)
         } catch (e: RuntimeException) {
             throw IllegalStateException("Failed to update eSIM slot type", e)

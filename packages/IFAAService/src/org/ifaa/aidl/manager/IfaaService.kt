@@ -22,11 +22,10 @@ import vendor.oplus.hardware.biometrics.fingerprintpay.IFingerprintPay
 class IfaaService : Service() {
     private var _fpPayService: IFingerprintPay? = null
 
-    private val fpPayServiceDeathRecipient =
-        IBinder.DeathRecipient {
-            Log.i(LOG_TAG, "aidl FingerprintPay hal died, reset hal proxy!")
-            _fpPayService = null
-        }
+    private val fpPayServiceDeathRecipient = IBinder.DeathRecipient {
+        Log.i(LOG_TAG, "aidl FingerprintPay hal died, reset hal proxy!")
+        _fpPayService = null
+    }
 
     private val fingerprintManager by lazy { getSystemService(FingerprintManager::class.java)!! }
     private val keyguardManager by lazy { getSystemService(KeyguardManager::class.java)!! }
