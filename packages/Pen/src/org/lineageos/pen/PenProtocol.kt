@@ -52,6 +52,9 @@ object PenProtocol {
         payload[1] == 0x02.toByte() && payload[2] == 0x03.toByte()
 
     // The HAL leaves the first byte of a command blank, it has to be replaced with the 0xAA header
-    fun decodeCommand(info: String) =
-        runCatching { ("aa" + info.drop(2)).hexToByteArray() }.getOrNull()?.takeIf { it.size >= 4 }
+    fun decodeCommand(info: String) = runCatching {
+        ("aa" + info.drop(2)).hexToByteArray()
+    }
+        .getOrNull()
+        ?.takeIf { it.size >= 4 }
 }
