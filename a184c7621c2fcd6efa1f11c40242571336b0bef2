@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "45e34a31_5254d314",
+        "filename": "aidl/fingerprint/overlay/OplusFingerprintAcquiredMessages/res/values-af/arrays.xml",
+        "patchSetId": 9
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-12-24T21:20:41Z",
+      "side": 1,
+      "message": "Tell your clanker to remove translatable\u003dfalse on every locale overlay",
+      "revId": "a184c7621c2fcd6efa1f11c40242571336b0bef2",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
