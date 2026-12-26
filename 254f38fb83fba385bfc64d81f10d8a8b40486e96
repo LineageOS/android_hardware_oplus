@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "69ad8c01_d48ec5ff",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38356
+      },
+      "writtenOn": "2026-12-26T12:15:44Z",
+      "side": 1,
+      "message": "Tested on macan (OnePlus 15R, no SN220, GPIO path). Before this change, turning the eSIM off and on left slot 2 absent until reboot. With it, the slot comes back about 0.3 s after SET_SIM_TYPE [1, 2], in every cycle tried: 5/5 with a physical SIM, 4/4 without one, and also after hot inserting and removing the physical SIM.\n\nStock does the same on macan: the support_set_simtype feature is set in my_product, so OplusEsimController never touches the UIM power and sets the SIM type instead. After a SIM type change the modem reports the slot status again about 3.75 s later, and switching back before that left the slot absent here, hence the 5 s hold.",
+      "revId": "254f38fb83fba385bfc64d81f10d8a8b40486e96",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
