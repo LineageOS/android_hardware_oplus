@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1035cd5e_7997a73d",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 39160
+      },
+      "writtenOn": "2026-12-26T17:18:20Z",
+      "side": 1,
+      "message": "I tested this change with the OPD2403_16.0.5.1301(EX01) firmware on caihong, both independently and together with changes 524223 and 524224.\n\nThe generated thermal configuration starts throttling at 37°C instead of 35°C, with eight stages instead of six. The charging configuration remains unchanged.\n\nInterestingly, the stock Chinese firmware (OPD2404, ColorOS 16 and 17) already uses a very similar CPU curve in its global policy, particularly from gears 5 through 11.\n\nOne question about `apply_package_policy()` though. On waffle, the SystemUI policy skips gear 4 entirely, so it inherits `cpu\u003d-1` from gear 3 instead of using the global `cpu\u003d4`. However, gear 10 exists without a CPU attribute and falls back to the global CPU level.\n\nIs this distinction intentional?",
+      "revId": "77ca8bb39f4a2e8e69cfbf697853c261a65af243",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
