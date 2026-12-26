@@ -238,7 +238,16 @@ def read_control_config(control_config_path: str) -> ControlConfig:
     return config._replace(clusters=clusters)
 
 
-def build_levels(control: ControlConfig, model: StatusModel) -> list[Level]:
+def build_levels(
+    control: ControlConfig,
+    model: StatusModel,
+    cpu_cluster_order: tuple[int, ...] | None = None,
+) -> list[Level]:
+    if cpu_cluster_order is None:
+        cpu_cluster_order = tuple(range(control.clusters))
+    elif sorted(cpu_cluster_order) != list(range(control.clusters)):
+        raise ValueError(f'Invalid CPU cluster order: {cpu_cluster_order}')
+
     levels: list[Level] = []
     cpu_limits = [NO_LIMIT] * control.clusters
     gpu_limit = NO_LIMIT
@@ -256,7 +265,7 @@ def build_levels(control: ControlConfig, model: StatusModel) -> list[Level]:
         if control.gpu_levels.get(gpu_level, -1) >= 0:
             gpu_limit = control.gpu_levels[gpu_level]
 
-        limits = cpu_limits + [gpu_limit]
+        limits = [cpu_limits[i] for i in cpu_cluster_order] + [gpu_limit]
 
         if levels:
             redundant = levels[-1].limits == limits
@@ -333,6 +342,7 @@ def generate_thermal_engine_config(
     horae_config_path: str,
     horae_target_config_path: str,
     project_name: str | None = None,
+    cpu_cluster_order: tuple[int, ...] | None = None,
 ) -> str:
     control, sensors, model = read_thermal_inputs(
         control_config_path,
@@ -341,7 +351,7 @@ def generate_thermal_engine_config(
         project_name,
     )
 
-    levels = build_levels(control, model)
+    levels = build_levels(control, model, cpu_cluster_order)
     if not levels:
         raise ValueError(f'No thermal levels in {control_config_path}')
 
@@ -434,6 +444,7 @@ def add_generated_thermal_engine_config(
     module: ExtractUtilsModule,
     project_name: str | None = None,
     horae_target_config: str = HORAE_TARGET_CONFIG,
+    cpu_cluster_order: tuple[int, ...] | None = None,
 ) -> GeneratedProprietaryFile:
     """
     Generate /vendor/etc/thermal-engine.conf out of the stock
@@ -448,6 +459,8 @@ def add_generated_thermal_engine_config(
     destination path of the target Horae config and has to be extracted by
     the module beforehand. project_name selects its entry, the first one
     with shell sensors is used if it's missing.
+    cpu_cluster_order gives the maxCpuFreq column for each kernel CPU
+    cluster in ascending cluster ID order. It defaults to the XML order.
     """
 
     def fix_file_list(file_list: FileList):
@@ -500,6 +513,7 @@ def add_generated_thermal_engine_config(
             find_extracted_file(module, HORAE_CONFIG),
             find_extracted_file(module, horae_target_config),
             project_name,
+            cpu_cluster_order,
         ).strip()
 
         with open(file_path, 'w', encoding='utf-8') as f:
