@@ -16,6 +16,24 @@
       "message": "i couldn\u0027t reproduce this issue btw, rebooted my 15t 30 times and it never printed that log msg.",
       "revId": "f933d6fba42e0f319cd049479b092b09516a1001",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "987e183c_9b73a528",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 7
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38356
+      },
+      "writtenOn": "2026-12-27T14:39:26Z",
+      "side": 1,
+      "message": "Thanks for testing! It\u0027s a race with the lazy ISensorFeature HAL. At boot it\u0027s usually still up when FusionLight inits, but it unregisters itself about a second later, so it depends on timing:\n\n14:47:53.774 sensors.fusionlight: Loaded FusionLight view profile ...\n14:47:54.725 servicemanager: Unregistering vendor.oplus.hardware.oplusSensor.ISensorFeature/default\n\nYou can hit it every time by restarting the sensors HAL after boot:\n\nadb shell \u0027kill $(pidof android.hardware.sensors-service.multihal)\u0027\n\nISensorFeature is gone by then, so checkService() returns null and FusionLight falls back to unit calibration. With this change it gets started on demand and the calibration loads again:\n\n14:52:54.493 servicemanager: Since \u0027vendor.oplus.hardware.oplusSensor.ISensorFeature/default\u0027 could not be found trying to start it as a lazy AIDL service\n14:52:55.495 sensors.fusionlight: ISensorFeature::getSensorCalibrationData returned 2113 bytes",
+      "parentUuid": "6e8b9fa0_fda0994f",
+      "revId": "f933d6fba42e0f319cd049479b092b09516a1001",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
