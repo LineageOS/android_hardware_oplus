@@ -1,5 +1,8 @@
 service vendor.nrmodeswitcher /vendor/bin/nrmodeswitcher
-    class late_start
     user radio
     group radio
     oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start vendor.nrmodeswitcher
