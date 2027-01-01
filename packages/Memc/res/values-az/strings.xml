@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="memc_title">Video hərəkət təkmilləşdirməsi</string>
+    <string name="memc_summary">MEMC əsaslı video kadr interpolyasiya texnologiyası, animasiyanı daha axıcı edir.</string>
+    <string name="memc_supported_apps">Dəstəklənən tətbiqlər</string>
+    <string name="memc_effect">Optimallaşdırma effekti</string>
+    <string name="memc_effect_60">60 FPS-ə artır</string>
+    <string name="memc_effect_120">120 FPS-ə artır</string>
+    <string name="memc_effect_120_summary">Daha axıcı ekran, ancaq daha yüksək enerji sərfiyyatı</string>
+    <string name="memc_apps_empty">Tətbiqlərdə video oxudarkən video hərəkət təkmilləşdirmə özəlliyini işə saldıqdan sonra tətbiqlər burada görünür.</string>
+    <string name="memc_starting">Hərəkətli qrafik hamarlama işə salınır</string>
+    <string name="memc_starting_120">Hyper motion hamarlama işə salınır</string>
+    <string name="memc_footer">Tam ekran üfüqi rejimdə video oxudarkən işləyir. Batareya istifadəsi artacaq.</string>
+</resources>
