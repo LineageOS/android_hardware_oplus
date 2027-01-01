@@ -178,6 +178,24 @@
       "parentUuid": "fcb698f0_4a9d17e0",
       "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ea858bda_0d2e6109",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38138
+      },
+      "writtenOn": "2027-01-01T21:24:41Z",
+      "side": 1,
+      "message": "Marking this as resolved. If you still unsatisfied with variable names or commit message, please reopen.",
+      "parentUuid": "e3b4b09b_80b138b2",
+      "revId": "ebf8a676f81da1b9bec942821165e4dcab1740bd",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
